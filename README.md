@@ -1,6 +1,6 @@
 # ইমানিয়াত · Imaniyat
 
-A mobile-friendly Bengali Quran reader that helps visitors find verses by feeling or life situation. It includes Arabic text, Bengali translation, recitation, and Bengali voice search.
+A Quran reader that helps visitors find verses by feeling or life situation. It includes Arabic text, Bengali translation, recitation, and Bengali voice search.
 
 ## Preview locally
 
