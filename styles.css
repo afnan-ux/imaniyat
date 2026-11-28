@@ -68,7 +68,7 @@ body:has(#landing:not([hidden])) .header-inner {
 body:has(#landing:not([hidden])) .header-inner .brand { justify-self: start; }
 body:has(#landing:not([hidden])) .header-inner .theme-switch { justify-self: end; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 500 20px/1.25 var(--display-font); color: var(--deep-accent); text-decoration: none; }
-.brand-mark { display: grid; flex: none; place-items: center; inline-size: 38px; block-size: 38px; border-radius: 12px; background: var(--brand-fill); color: var(--action-ink); }
+.brand-mark { display: block; flex: none; inline-size: 38px; block-size: 38px; }
 .brand-text { display: grid; gap: 2px; }
 .header-description { color: var(--muted); font: 400 13px/1.25 var(--body-font); }
 .theme-switch {

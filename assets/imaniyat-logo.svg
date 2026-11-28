@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <g fill="#fff4e0">
-    <path fill-rule="evenodd" d="M32 3l3.22 3.22h4.56v4.56L43 14l-3.22 3.22v4.56h-4.56L32 25l-3.22-3.22h-4.56v-4.56L21 14l3.22-3.22V6.22h4.56L32 3Zm0 7.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 1 0 0-6.5Z"/>
-    <path d="M19 30h29l-3 5.5h-8.5a59 59 0 0 0 0 17H48L45 58H16l3-5.5h8.5a59 59 0 0 0 0-17H16L19 30Z"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+  <title id="title">Imaniyat — Mihrab</title>
+  <rect width="100" height="100" rx="28" fill="#fff4e0"/>
+  <g><path fill="#452437" fill-rule="evenodd" d="M50 7C72 21 80 33 80 49V73Q80 94 60 94H40Q20 94 20 73V49C20 33 28 21 50 7ZM50 15C33 27 27 37 27 49V73Q27 87 40 87H60Q73 87 73 73V49C73 37 67 27 50 15Z"/><path fill="#A46B3D" fill-rule="evenodd" d="M50 31 59 40 50 49 41 40Z"/><path fill="#452437" fill-rule="evenodd" d="M44 55H56V78H44Z"/></g>
 </svg>
