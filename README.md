@@ -1,4 +1,4 @@
-# ইমানিয়াত · Imaniyat
+# ঈমানিয়াত · Imaniyat
 
 A Quran reader that helps visitors find verses by feeling or life situation. It includes Arabic text, Bengali translation, recitation, and Bengali voice search.
 

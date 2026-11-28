@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17141a">
   <meta name="description" content="আপনার অনুভূতি বা বিষয় বেছে নিয়ে কুরআনের আয়াত পড়ুন, বাংলা ভাবার্থ দেখুন ও তিলাওয়াত শুনুন।">
-  <title>ইমানিয়াত · অনুভূতি থেকে আয়াত</title>
-  <link rel="icon" href="assets/imaniyat-logo.svg?v=transparent" type="image/svg+xml">
+  <title data-en="Imaniyat · From feelings to verses">ঈমানিয়াত · অনুভূতি থেকে আয়াত</title>
+  <link rel="icon" href="assets/imaniyat-logo.svg?v=soft-oxblood" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&display=swap" rel="stylesheet">
   <script>
     try {
       if (localStorage.getItem("imaniyat-theme") === "light") {
@@ -17,12 +17,14 @@
       }
     } catch {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=transparent">
+  <link rel="stylesheet" href="styles.css?v=verse-straight-edge">
+  <script src="language.js?v=restored-topic-labels" defer></script>
+  <script src="backgrounds.js" defer></script>
   <script src="verses.js" defer></script>
   <script src="data/quran-index.js" defer></script>
   <script src="topics.js" defer></script>
-  <script src="voice-search.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="voice-search.js?v=language-switcher" defer></script>
+  <script src="app.js?v=verse-border-progress" defer></script>
 </head>
 <body>
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -42,7 +44,7 @@
             L.087 .597 Q.005 .5 .087 .403 Z"/>
       </clipPath>
       <clipPath id="topic-octagon" clipPathUnits="objectBoundingBox">
-        <path d="M.32 .073 H.68
+        <path transform="translate(.5 .5) scale(.97 1.06) translate(-.5 -.5)" d="M.32 .073 H.68
             Q.731 .073 .77 .126 L.931 .347 Q.964 .392 .964 .454 V.546
             Q.964 .608 .931 .653 L.77 .874 Q.731 .927 .68 .927 H.32
             Q.269 .927 .23 .874 L.069 .653 Q.036 .608 .036 .546 V.454
@@ -54,6 +56,22 @@
             Q.947 .953 .856 .953 H.144 Q.053 .953 .053 .818 V.546
             C.053 .271 .253 .048 .5 .048 Z"/>
       </clipPath>
+      <clipPath id="topic-capsule" clipPathUnits="objectBoundingBox">
+        <rect x=".05" y=".048" width=".9" height=".904" rx=".323" ry=".452"/>
+      </clipPath>
+      <clipPath id="topic-leaf" clipPathUnits="objectBoundingBox">
+        <path d="M.16 .048 H.56 Q.95 .048 .95 .54 V.78
+            Q.95 .952 .84 .952 H.44 Q.05 .952 .05 .46 V.22 Q.05 .048 .16 .048 Z"/>
+      </clipPath>
+      <clipPath id="topic-wave" clipPathUnits="objectBoundingBox">
+        <path d="M.28 .048 C.39 .048 .48 .14 .62 .14 C.69 .14 .73 .1 .8 .1
+            C.9 .1 .95 .21 .95 .35 V.64 C.95 .84 .85 .952 .72 .952
+            C.61 .952 .52 .86 .38 .86 C.31 .86 .27 .9 .2 .9
+            C.1 .9 .05 .79 .05 .65 V.36 C.05 .16 .15 .048 .28 .048 Z"/>
+      </clipPath>
+      <clipPath id="topic-rounded" clipPathUnits="objectBoundingBox">
+        <rect x=".05" y=".048" width=".9" height=".904" rx=".21" ry=".28"/>
+      </clipPath>
     </defs>
     <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 1.5c.9 6.3 4.2 9.6 10.5 10.5-6.3.9-9.6 4.2-10.5 10.5C11.1 16.2 7.8 12.9 1.5 12 7.8 11.1 11.1 7.8 12 1.5Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
@@ -61,7 +79,7 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15a8.5 8.5 0 0 1-11-11 8.5 8.5 0 1 0 11 11Z"/><path d="M17 3v5m-2.5-2.5h5"/></symbol>
     <symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 21v-8m0 2C7 15 4 12 4 7c5 0 8 3 8 8Zm0-2c0-5 3-8 8-8 0 5-3 8-8 8ZM8 21h8"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.6 12.1 12 21l-8.6-8.9a5 5 0 0 1 7.1-7L12 6.6l1.5-1.5a5 5 0 0 1 7.1 7Z"/></symbol>
-    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M8 3v4c0 2 4 5 4 5s4-3 4-5V3m-8 18v-4c0-2 4-5 4-5s4 3 4 5v4"/></symbol>
+    <symbol id="i-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.5"/><path d="M9.5 2.5h5M12 2.5v4m6.25 2.75L20 7.5M12 10v4l2.5 1.5"/></symbol>
     <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3c0 0 6.5 7.2 6.5 11.4a6.5 6.5 0 1 1-13 0C5.5 10.2 12 3 12 3Z"/><path d="M9 15a3 3 0 0 0 3 3"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 2.7 6.4 6.9.6-5.2 4.6 1.5 6.8-5.9-3.6-5.9 3.6 1.5-6.8L2.4 9l6.9-.6L12 2Z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
@@ -72,6 +90,8 @@
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-9 9m8 0v5H5V6h5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-4-4-5 5-2-2-5.5 5.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
   </svg>
 
   <div class="scene-media" aria-hidden="true">
@@ -97,16 +117,20 @@
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" id="home-link" href="#" aria-label="ইমানিয়াতের প্রথম পর্দা">
-        <img class="brand-mark" src="assets/imaniyat-logo.svg?v=transparent" width="38" height="38" alt="">
+      <a class="brand" id="home-link" href="#" aria-label="ঈমানিয়াতের প্রথম পর্দা" data-en-label="Imaniyat home">
+        <svg class="brand-mark" viewBox="0 0 100 100" fill-rule="evenodd" aria-hidden="true">
+          <path d="M50 7C72 21 80 33 80 49V73Q80 94 60 94H40Q20 94 20 73V49C20 33 28 21 50 7ZM50 15C33 27 27 37 27 49V73Q27 87 40 87H60Q73 87 73 73V49C73 37 67 27 50 15Z"/>
+          <path class="brand-mark-accent" d="M50 31 59 40 50 49 41 40Z"/>
+          <path d="M44 55H56V78H44Z"/>
+        </svg>
         <span class="brand-text">
-          <span>ইমানিয়াত</span>
-          <span class="header-description">অনুভূতি থেকে আয়াত</span>
+          <span data-en="Imaniyat">ঈমানিয়াত</span>
+          <span class="header-description" data-en="From feelings to verses">অনুভূতি থেকে আয়াত</span>
         </span>
       </a>
-      <form class="landing-search" id="landing-search-form" role="search" aria-label="সব বিষয় খুঁজুন" action="#topics">
+      <form class="landing-search" id="landing-search-form" role="search" aria-label="সব বিষয় খুঁজুন" data-en-label="Search all topics" action="#topics">
         <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-        <input type="search" id="landing-search" aria-label="সব বিষয় খুঁজুন" placeholder="সুখী অনুভব করছি" enterkeyhint="search" autocomplete="off">
+        <input type="search" id="landing-search" aria-label="সব বিষয় খুঁজুন" data-en-label="Search all topics" placeholder="সুখী অনুভব করছি" data-en-placeholder="I feel happy" enterkeyhint="search" autocomplete="off">
         <button class="voice-search" id="voice-search" type="button" aria-label="কণ্ঠে খুঁজুন" aria-expanded="false" aria-controls="voice-panel" title="কণ্ঠে খুঁজুন">
           <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>
         </button>
@@ -118,16 +142,25 @@
           </div>
           <div class="voice-level" aria-hidden="true"><span id="voice-level"></span></div>
           <p class="voice-detail" id="voice-detail"></p>
-          <textarea id="voice-transcript" aria-label="শোনা বাংলা লেখা" rows="2" hidden></textarea>
+          <textarea id="voice-transcript" lang="bn" aria-label="শোনা বাংলা লেখা" data-en-label="Bengali transcript" rows="2" hidden></textarea>
           <div class="voice-actions">
             <button type="button" id="voice-cancel">বাতিল</button>
             <button type="button" id="voice-action" hidden></button>
           </div>
         </div>
       </form>
-      <button type="button" class="theme-switch" id="theme-switch" role="switch" aria-label="ডার্ক মোড" aria-checked="true">
-        <svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>
-      </button>
+      <div class="header-actions">
+        <div class="language-control">
+          <select class="language-switch" id="language-switch" aria-label="ভাষা" data-en-label="Language">
+            <option value="bn" lang="bn" selected>বাংলা</option>
+            <option value="en" lang="en">English</option>
+          </select>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 9 8 7 8-7"/></svg>
+        </div>
+        <button type="button" class="theme-switch" id="theme-switch" role="switch" aria-label="ডার্ক মোড" data-en-label="Dark mode" aria-checked="true">
+          <svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -135,11 +168,14 @@
     <section class="landing" id="landing" aria-labelledby="landing-title">
       <div class="scene">
         <div class="intro">
-          <h1 id="landing-title" tabindex="-1">আজ মনটা <em>কেমন?</em></h1>
-          <p id="topic-prompt">যে বিষয়টি আপনার সঙ্গে মেলে, সেটি বেছে নিন।</p>
+          <h1 id="landing-title" tabindex="-1"><span data-en="How are you">আজ মনটা</span> <em data-en="feeling?">কেমন?</em></h1>
+          <p id="topic-prompt" data-en="Choose a topic that matches how you feel.">যে বিষয়টি আপনার সঙ্গে মেলে, সেটি বেছে নিন।</p>
         </div>
         <div class="topic-field" id="topic-field" tabindex="0" role="group" aria-labelledby="topic-prompt"></div>
-        <a class="all-topics-link" id="all-topics-link" href="#topics">সব বিষয়</a>
+        <a class="all-topics-link" id="all-topics-link" href="#topics" data-en="All topics">সব বিষয়</a>
+        <button type="button" class="background-picker" id="background-picker" aria-label="ব্যাকগ্রাউন্ড বদলান" data-en-label="Change background" aria-haspopup="dialog" aria-controls="background-dialog">
+          <svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>
+        </button>
         <template id="topic-button-template">
           <button type="button" class="topic-button">
             <span></span>
@@ -151,98 +187,142 @@
 
     <section class="catalog" id="catalog" aria-labelledby="catalog-title" hidden>
       <a href="#" class="back-button" id="catalog-back">
-        <svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>প্রথম পর্দা
+        <svg class="icon" aria-hidden="true"><use href="#i-left"/></svg><span data-en="Home">প্রথম পর্দা</span>
       </a>
       <div class="catalog-intro">
         <div class="ornament" aria-hidden="true"><svg class="icon"><use href="#i-mark"/></svg></div>
-        <h1 id="catalog-title" tabindex="-1">সব অনুভূতি ও বিষয়</h1>
-        <p>আপনার অনুভূতি, পরিস্থিতি বা কুরআনের বিষয় থেকে আয়াত খুঁজুন।</p>
-        <a class="catalog-credit" href="https://github.com/dev-ahmadbilal/quran-semantic-annotation-corpus" target="_blank" rel="noopener noreferrer">বিষয়সূচির উৎস · QSAC</a>
+        <h1 id="catalog-title" tabindex="-1" data-en="All topics">সব বিষয়</h1>
       </div>
-      <div class="catalog-controls" role="search" aria-label="বিষয় খুঁজুন">
+      <div class="catalog-controls" role="search" aria-label="বিষয় খুঁজুন" data-en-label="Search topics">
         <label class="catalog-field">
-          <span>অনুভূতি বা পরিস্থিতি খুঁজুন</span>
+          <span data-en="Search topics">বিষয় খুঁজুন</span>
           <span class="search-field">
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-            <input type="search" id="topic-search" placeholder="যেমন ঋণ, একাকীত্ব, চাকরি" autocomplete="off">
+            <input type="search" id="topic-search" placeholder="যেমন ঋণ বা একাকীত্ব" data-en-placeholder="For example, debt or loneliness" autocomplete="off">
           </span>
         </label>
         <label class="catalog-field">
-          <span>বিষয়ের ধরন</span>
-          <select id="topic-group"><option value="">সব ধরন</option></select>
+          <span data-en="Topic group">বিষয়ের ধরন</span>
+          <select id="topic-group"><option value="" data-en="All groups">সব ধরন</option></select>
         </label>
       </div>
       <p class="catalog-count" id="catalog-count" role="status"></p>
       <div class="catalog-groups" id="catalog-groups"></div>
       <div class="catalog-empty" id="catalog-empty" hidden>
-        <p>এই খোঁজে কোনো বিষয় মেলেনি।</p>
-        <button type="button" class="back-button" id="clear-search">সব বিষয় দেখুন</button>
+        <p data-en="No topics match your search.">এই খোঁজে কোনো বিষয় মেলেনি।</p>
+        <button type="button" class="back-button" id="clear-search" data-en="Show all topics">সব বিষয় দেখুন</button>
       </div>
     </section>
 
     <section class="reader" id="reader" aria-labelledby="reader-title" hidden>
       <div class="reader-top">
-        <button type="button" class="back-button" id="back-button">
-          <svg class="icon" aria-hidden="true"><use href="#i-left"/></svg><span id="reader-back-label">সব বিষয়</span>
+        <button type="button" class="back-button reader-back" id="back-button" aria-label="সব বিষয়">
+          <svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>
         </button>
-        <div class="reader-heading">
-          <h1 id="reader-title" tabindex="-1"></h1>
-          <p id="reader-count"></p>
-          <p class="topic-connection" id="reader-connection" hidden></p>
+        <h1 id="reader-title" tabindex="-1"></h1>
+        <p id="reader-count"></p>
+        <div class="verse-countdown" id="verse-countdown" role="timer" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-stopwatch"/></svg>
+          <span id="verse-countdown-label"></span>
+          <bdi id="verse-countdown-time"></bdi>
         </div>
       </div>
       <article class="verse-card" id="verse-card" aria-labelledby="verse-reference">
+        <progress class="sr-only" id="verse-progress" value="0" max="1" aria-label="পরের আয়াত পর্যন্ত অগ্রগতি" data-en-label="Progress to the next verse" hidden></progress>
         <div class="verse-top">
-          <span class="verse-reference" id="verse-reference"></span>
+          <div class="verse-reference-group">
+            <span class="verse-reference" id="verse-reference"></span>
+            <span class="verse-match" id="verse-match"></span>
+          </div>
           <span class="verse-position" id="verse-position"></span>
         </div>
-        <p class="verse-match" id="verse-match"></p>
         <div class="verse-loading" id="verse-loading" role="status" hidden>
           <span id="verse-load-message"></span>
-          <button type="button" class="back-button" id="verse-retry" hidden>আবার চেষ্টা করুন</button>
+          <button type="button" class="back-button" id="verse-retry" data-en="Try again" hidden>আবার চেষ্টা করুন</button>
         </div>
         <div class="verse-content" id="verse-content">
           <p class="arabic" id="verse-arabic" lang="ar" dir="rtl"></p>
           <div class="verse-divider" aria-hidden="true"><svg class="icon"><use href="#i-mark"/></svg></div>
-          <p class="meaning-label">বাংলা অনুবাদ</p>
-          <p class="meaning" id="verse-meaning"></p>
+          <p class="meaning-label" data-en="Bengali translation">বাংলা অনুবাদ</p>
+          <p class="meaning" id="verse-meaning" lang="bn"></p>
           <details class="translation-notes" id="translation-notes" hidden>
-            <summary>অনুবাদকের টীকা</summary>
-            <p id="translation-note-text"></p>
+            <summary data-en="Translator’s notes">অনুবাদকের টীকা</summary>
+            <p id="translation-note-text" lang="bn"></p>
           </details>
-          <p class="translation-credit"><a href="https://quranenc.com/en/browse/bengali_rwwad" target="_blank" rel="noopener noreferrer">রুওয়াদ অনুবাদ কেন্দ্র · QuranEnc.com</a> <span id="translation-version"></span></p>
-          <p class="verse-context" id="verse-context" hidden></p>
+          <p class="verse-context" id="verse-context" lang="bn" hidden></p>
         </div>
         <div class="verse-actions">
-          <div class="audio-control">
-            <button type="button" class="listen-button" id="listen-button">
-              <span class="play-mark"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
-              <span id="listen-label">তিলাওয়াত শুনুন</span>
+          <button type="button" class="listen-button" id="listen-button">
+            <span class="play-mark"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            <span id="listen-label">তিলাওয়াত শুনুন</span>
+          </button>
+          <div class="verse-sources" id="verse-sources">
+            <button type="button" class="source-info" id="source-info" aria-label="আয়াতের উৎস" data-en-label="Verse sources" aria-expanded="false" aria-controls="verse-source-links">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
             </button>
-            <span class="reciter">মিশারি রাশিদ আল-আফাসি</span>
-          </div>
-          <div class="verse-sources">
-            <a class="source-link" id="verse-source" target="_blank" rel="noopener noreferrer">
-              আয়াতের উৎস <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
-            </a>
-            <a class="source-link" href="https://tanzil.net/" target="_blank" rel="noopener noreferrer" aria-label="আরবি পাঠের উৎস, Tanzil Project">Tanzil</a>
+            <div class="verse-source-links" id="verse-source-links" hidden>
+              <a class="source-link" id="verse-source" target="_blank" rel="noopener noreferrer">
+                <span data-en="Verse source">আয়াতের উৎস</span> <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+              </a>
+              <a class="source-link" href="https://tanzil.net/" target="_blank" rel="noopener noreferrer" aria-label="আরবি পাঠের উৎস, Tanzil Project" data-en-label="Arabic text source, Tanzil Project">Tanzil</a>
+              <a class="source-link" href="https://quranenc.com/en/browse/bengali_rwwad" target="_blank" rel="noopener noreferrer" data-en="Rowwad Translation Center · QuranEnc.com">রুওয়াদ অনুবাদ কেন্দ্র · QuranEnc.com</a>
+            </div>
           </div>
         </div>
         <div class="audio-track" id="audio-track" hidden><div id="audio-progress"></div></div>
         <p class="audio-error" id="audio-error" role="status" hidden></p>
+        <div class="reader-playback-options">
+          <label class="reader-reciter">
+            <span data-en="Reciter">কারি</span>
+            <select id="reciter">
+              <option value="Alafasy_128kbps" data-en="Mishary Rashid Alafasy">মিশারি রাশিদ আল-আফাসি</option>
+              <option value="Husary_128kbps" data-en="Mahmoud Khalil Al-Husary · Murattal">মাহমুদ খলিল আল-হুসারি · মুরাত্তাল</option>
+              <option value="Minshawy_Murattal_128kbps" data-en="Muhammad Siddiq Al-Minshawi · Murattal">মুহাম্মদ সিদ্দিক আল-মিনশাওয়ি · মুরাত্তাল</option>
+              <option value="Abdul_Basit_Mujawwad_128kbps" data-en="Abdul Basit Abdus Samad · Mujawwad">আব্দুল বাসিত আব্দুস সামাদ · মুজাওয়াদ</option>
+              <option value="Abdurrahmaan_As-Sudais_192kbps" data-en="Abdurrahman As-Sudais">আব্দুর রহমান আস-সুদাইস</option>
+              <option value="MaherAlMuaiqly128kbps" data-en="Maher Al Muaiqly">মাহের আল-মুয়াইকিলি</option>
+            </select>
+          </label>
+          <label class="reader-auto-advance">
+            <input id="auto-advance" type="checkbox" checked>
+            <span data-en="Auto-advance">স্বয়ংক্রিয় পাঠ</span>
+          </label>
+        </div>
         <audio id="recitation" preload="none"></audio>
       </article>
-      <nav class="verse-nav" aria-label="আয়াত পরিবর্তন করুন">
+      <nav class="verse-nav" aria-label="আয়াত পরিবর্তন করুন" data-en-label="Browse verses">
         <button type="button" id="previous-verse" class="nav-button previous">
-          <svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>আগের আয়াত
+          <svg class="icon" aria-hidden="true"><use href="#i-left"/></svg><span data-en="Previous verse">আগের আয়াত</span>
         </button>
         <button type="button" id="next-verse" class="nav-button next">
-          পরের আয়াত<svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
+          <span data-en="Next verse">পরের আয়াত</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
         </button>
       </nav>
       <p class="sr-only" id="verse-announcement" aria-live="polite"></p>
     </section>
   </main>
+
+  <dialog class="background-dialog" id="background-dialog" aria-labelledby="background-title">
+    <header class="background-dialog-header">
+      <h2 id="background-title" data-en="Choose a background">ব্যাকগ্রাউন্ড বেছে নিন</h2>
+      <form method="dialog">
+        <button type="submit" class="background-close" aria-label="বন্ধ করুন" data-en-label="Close" autofocus>
+          <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </form>
+    </header>
+    <div class="background-dialog-content">
+      <p id="background-status" class="background-status" role="status" hidden></p>
+      <section aria-labelledby="day-backgrounds-title">
+        <h3 id="day-backgrounds-title" data-en="Daylight">দিনের আলো</h3>
+        <div class="background-grid" id="day-backgrounds"></div>
+      </section>
+      <section aria-labelledby="night-backgrounds-title">
+        <h3 id="night-backgrounds-title" data-en="Nightfall">রাতের আলো</h3>
+        <div class="background-grid" id="night-backgrounds"></div>
+      </section>
+    </div>
+  </dialog>
 
 </body>
 </html>

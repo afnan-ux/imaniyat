@@ -11,30 +11,78 @@ const voiceLevel = document.getElementById("voice-level");
 const voiceTranscript = document.getElementById("voice-transcript");
 const voiceCancel = document.getElementById("voice-cancel");
 const voiceAction = document.getElementById("voice-action");
-const voiceDigits = new Intl.NumberFormat("bn-BD", { minimumIntegerDigits: 2 });
+const voiceDigits = {
+  bn: new Intl.NumberFormat("bn-BD", { minimumIntegerDigits: 2 }),
+  en: new Intl.NumberFormat("en", { minimumIntegerDigits: 2 }),
+};
 const voiceLimitSeconds = 15;
 const voiceSampleRate = 16000;
 let voiceRecording = null;
 let voiceWorker = null;
+let voiceCopy = ["", ""];
+let voiceElapsed = 0;
+
+const englishVoiceCopy = {
+  "কথা লেখা হচ্ছে…": "Transcribing…",
+  "কথা শোনা যায়নি": "No speech detected",
+  "আবার চেষ্টা করুন অথবা লিখে খুঁজুন।": "Try again or type your search.",
+  "বাংলা কণ্ঠ শনাক্তকারী চালু হচ্ছে…": "Starting Bengali speech recognition…",
+  "প্রথমবার একটু সময় লাগতে পারে।": "This may take a moment the first time.",
+  "সার্চ করার আগে দেখে নিন": "Review your search",
+  "প্রয়োজনে লেখাটি ঠিক করে নিন।": "Edit the transcript if needed.",
+  "কথা বোঝা যায়নি": "The speech was unclear",
+  "আবার বলুন অথবা লিখে খুঁজুন।": "Try speaking again or type your search.",
+  "কথা লেখা যায়নি": "Could not transcribe the speech",
+  "কণ্ঠ শনাক্তকারী চালু করা যায়নি": "Could not start speech recognition",
+  "রেকর্ডিং পড়া যায়নি": "Could not read the recording",
+  "মাইক্রোফোন চালু করা যাচ্ছে না": "Microphone unavailable",
+  "লোকাল প্রিভিউ বা HTTPS-এ খুলুন, অথবা লিখে খুঁজুন।": "Open the secure site or the local preview, or type your search.",
+  "মাইক্রোফোন চালু হচ্ছে…": "Starting microphone…",
+  "ব্রাউজার চাইলে মাইক্রোফোনের অনুমতি দিন।": "Allow microphone access if your browser asks.",
+  "রেকর্ড হচ্ছে": "Recording",
+  "বাংলায় কী খুঁজতে চান বলুন।": "Say what you’re looking for in Bengali.",
+  "রেকর্ডিং বন্ধ হয়ে গেছে": "Recording stopped unexpectedly",
+  "মাইক্রোফোনটি দেখে আবার চেষ্টা করুন।": "Check your microphone and try again.",
+  "মাইক্রোফোনের অনুমতি নেই": "Microphone permission was denied",
+  "মাইক্রোফোন চালু করা যায়নি": "Could not start the microphone",
+  "ব্রাউজার সেটিংসে অনুমতি দিন, অথবা লিখে খুঁজুন।": "Allow access in your browser settings or type your search.",
+};
+
+function updateVoiceTimer() {
+  const digits = voiceDigits[interfaceLanguage];
+  voiceTimer.textContent = uiText("০:", "0:") + digits.format(voiceElapsed);
+}
+
+function refreshVoiceLanguage() {
+  setVoiceState(voicePanel.dataset.state, ...voiceCopy);
+  updateVoiceTimer();
+}
 
 function setVoiceState(state, status = "", detail = "") {
+  voiceCopy = [status, detail];
   const recording = state === "recording";
   const open = state !== "idle";
   voicePanel.hidden = !open;
   voicePanel.dataset.state = state;
-  voiceStatus.textContent = status;
-  voiceDetail.textContent = detail;
+  voiceStatus.textContent = uiText(status, englishVoiceCopy[status] ?? status);
+  voiceDetail.textContent = uiText(detail, englishVoiceCopy[detail] ?? detail);
   voiceTranscript.hidden = state !== "review";
   if (state === "idle") voiceTranscript.value = "";
   voiceButton.setAttribute("aria-expanded", String(open));
   voiceButton.toggleAttribute("data-recording", recording);
-  const label = recording ? "রেকর্ডিং শেষ করুন" : open ? "কণ্ঠে খোঁজা বন্ধ করুন" : "কণ্ঠে খুঁজুন";
+  const label = recording ? uiText("রেকর্ডিং শেষ করুন", "Stop recording")
+    : open ? uiText("কণ্ঠে খোঁজা বন্ধ করুন", "Close voice search")
+      : uiText("কণ্ঠে খুঁজুন", "Search by voice in Bengali");
   voiceButton.setAttribute("aria-label", label);
   voiceButton.title = label;
   voiceButton.querySelector("use").setAttribute("href", recording ? "#i-stop" : "#i-mic");
 
-  voiceCancel.textContent = state === "error" ? "বন্ধ করুন" : "বাতিল";
-  const actions = { recording: "শেষ করুন", review: "খুঁজুন", error: "আবার চেষ্টা করুন" };
+  voiceCancel.textContent = state === "error" ? uiText("বন্ধ করুন", "Close") : uiText("বাতিল", "Cancel");
+  const actions = {
+    recording: uiText("শেষ করুন", "Finish"),
+    review: uiText("খুঁজুন", "Search"),
+    error: uiText("আবার চেষ্টা করুন", "Try again"),
+  };
   voiceAction.hidden = !actions[state];
   voiceAction.textContent = actions[state] ?? "";
   voiceAction.disabled = state === "review" && !voiceTranscript.value.trim();
@@ -83,7 +131,8 @@ function startVoiceMeter(recording) {
 
   function update() {
     const seconds = Math.floor((performance.now() - startedAt) / 1000);
-    voiceTimer.textContent = "০:" + voiceDigits.format(seconds);
+    voiceElapsed = seconds;
+    updateVoiceTimer();
     analyser.getFloatTimeDomainData(samples);
     const power = samples.reduce((sum, value) => sum + value * value, 0) / samples.length;
     voiceLevel.style.transform = `scaleX(${Math.min(1, Math.sqrt(power) * 7)})`;

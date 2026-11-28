@@ -1,6 +1,6 @@
 "use strict";
 
-const topicShapes = ["flower", "arch", "diamond", "octagon"];
+const topicShapes = ["capsule", "leaf", "wave", "rounded", "flower", "arch", "diamond", "octagon"];
 const firstTopics = ["hope", "joy", "calm", "lonely", "provision", "patience", "gratitude", "forgiveness", "reward"];
 
 const feelingGroups = TOPIC_GROUPS.map(group => ({
@@ -147,7 +147,8 @@ const surahs = {
   114: "আন-নাস",
 };
 
-const number = new Intl.NumberFormat("bn-BD").format;
+const numberFormats = { bn: new Intl.NumberFormat("bn-BD"), en: new Intl.NumberFormat("en") };
+const number = value => numberFormats[interfaceLanguage].format(value);
 const themeSwitch = document.getElementById("theme-switch");
 const themeColor = document.querySelector('meta[name="theme-color"]');
 
@@ -156,7 +157,8 @@ function applyTheme(theme) {
   const dark = theme === "dark";
   themeSwitch.setAttribute("aria-checked", String(dark));
   setIcon(themeSwitch, dark ? "sun" : "moon");
-  themeSwitch.title = dark ? "লাইট মোড চালু করুন" : "ডার্ক মোড চালু করুন";
+  themeSwitch.title = dark ? uiText("লাইট মোড চালু করুন", "Switch to light mode")
+    : uiText("ডার্ক মোড চালু করুন", "Switch to dark mode");
   themeColor.content = getComputedStyle(document.documentElement).getPropertyValue("--page").trim();
 }
 
@@ -192,8 +194,6 @@ const clearSearch = document.getElementById("clear-search");
 const reader = document.getElementById("reader");
 const readerTitle = document.getElementById("reader-title");
 const readerCount = document.getElementById("reader-count");
-const readerConnection = document.getElementById("reader-connection");
-const readerBackLabel = document.getElementById("reader-back-label");
 const backButton = document.getElementById("back-button");
 const card = document.getElementById("verse-card");
 const reference = document.getElementById("verse-reference");
@@ -202,6 +202,9 @@ const arabic = document.getElementById("verse-arabic");
 const meaning = document.getElementById("verse-meaning");
 const context = document.getElementById("verse-context");
 const source = document.getElementById("verse-source");
+const verseSources = document.getElementById("verse-sources");
+const sourceInfo = document.getElementById("source-info");
+const sourceLinks = document.getElementById("verse-source-links");
 const previous = document.getElementById("previous-verse");
 const next = document.getElementById("next-verse");
 const verseMatch = document.getElementById("verse-match");
@@ -211,7 +214,6 @@ const verseLoadMessage = document.getElementById("verse-load-message");
 const verseRetry = document.getElementById("verse-retry");
 const translationNotes = document.getElementById("translation-notes");
 const translationNoteText = document.getElementById("translation-note-text");
-document.getElementById("translation-version").textContent = QURAN_INDEX.version;
 const announcement = document.getElementById("verse-announcement");
 const recitation = document.getElementById("recitation");
 const listen = document.getElementById("listen-button");
@@ -219,6 +221,17 @@ const listenLabel = document.getElementById("listen-label");
 const audioTrack = document.getElementById("audio-track");
 const audioProgress = document.getElementById("audio-progress");
 const audioError = document.getElementById("audio-error");
+const reciter = document.getElementById("reciter");
+const autoAdvance = document.getElementById("auto-advance");
+const verseCountdown = document.getElementById("verse-countdown");
+const verseCountdownLabel = document.getElementById("verse-countdown-label");
+const verseCountdownTime = document.getElementById("verse-countdown-time");
+const verseProgress = document.getElementById("verse-progress");
+try {
+  const savedReciter = localStorage.getItem("imaniyat-reciter");
+  if (Array.from(reciter.options).some(option => option.value === savedReciter)) reciter.value = savedReciter;
+  autoAdvance.checked = localStorage.getItem("imaniyat-auto-advance") !== "off";
+} catch {}
 
 let activeTopic = null;
 let currentRoute = null;
@@ -238,10 +251,44 @@ let hoveredTopic = null;
 let suppressTopicClick = false;
 let audioUrl = "";
 let audioRequest = 0;
+let listenMode = "idle";
+let continuingRecitation = false;
+let readingTimer = null;
+let readingClock = null;
+let readingStartedAt = 0;
+let readingTimeLeft = null;
+let readingDuration = 0;
 
 function setIcon(element, name) {
   element.querySelector("use").setAttribute("href", "#i-" + name);
 }
+
+function showVerseSources(open) {
+  sourceLinks.hidden = !open;
+  sourceInfo.setAttribute("aria-expanded", String(open));
+  scheduleReadingAdvance();
+}
+
+verseSources.addEventListener("pointerenter", event => {
+  if (event.pointerType === "mouse") showVerseSources(true);
+});
+verseSources.addEventListener("pointerleave", event => {
+  if (event.pointerType === "mouse" && !sourceLinks.contains(document.activeElement)) showVerseSources(false);
+});
+sourceInfo.addEventListener("click", event => {
+  showVerseSources(event.pointerType === "mouse" || sourceLinks.hidden);
+});
+verseSources.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || sourceLinks.hidden) return;
+  showVerseSources(false);
+  sourceInfo.focus({ preventScroll: true });
+});
+verseSources.addEventListener("focusout", event => {
+  if (!verseSources.contains(event.relatedTarget) && !verseSources.matches(":hover")) showVerseSources(false);
+});
+document.addEventListener("pointerdown", event => {
+  if (!sourceLinks.hidden && !verseSources.contains(event.target)) showVerseSources(false);
+});
 
 function clearPendingSelection() {
   clearTimeout(selectionTimer);
@@ -281,9 +328,8 @@ function renderTopicRows() {
       const button = topicButtonTemplate.content.firstElementChild.cloneNode(true);
       button.tabIndex = -1;
       button.dataset.topic = topic.id;
-      const shape = topicShapes[(index + column) % topicShapes.length];
-      button.dataset.shape = topic.label.length > 23 && shape === "diamond" ? "octagon" : shape;
-      button.querySelector("span").textContent = topic.label;
+      button.dataset.shape = topicShapes[(index + column) % topicShapes.length];
+      button.firstElementChild.textContent = topicLabel(topic);
       row.append(button);
     });
     cycle.append(row);
@@ -310,7 +356,7 @@ function scrollTopicsAutomatically(now) {
 }
 
 function syncTopicMotion() {
-  if (landing.hidden || reducedMotion.matches) {
+  if (landing.hidden || backgroundDialog.open || reducedMotion.matches) {
     cancelAnimationFrame(streamFrame);
     streamFrame = null;
     lastFrameTime = 0;
@@ -373,21 +419,26 @@ topicField.addEventListener("click", event => {
 });
 
 reducedMotion.addEventListener("change", syncTopicMotion);
+backgroundPicker.addEventListener("click", syncTopicMotion);
+backgroundDialog.addEventListener("close", syncTopicMotion);
 mobileRows.addEventListener("change", renderTopicRows);
 renderTopicRows();
 
 function setListenMode(mode) {
+  listenMode = mode;
   const labels = {
-    idle: "তিলাওয়াত শুনুন",
-    loading: "লোড হচ্ছে…",
-    playing: "বিরতি দিন",
+    idle: uiText("তিলাওয়াত শুনুন", "Listen to recitation"),
+    loading: uiText("লোড হচ্ছে…", "Loading…"),
+    playing: uiText("বিরতি দিন", "Pause"),
   };
   listenLabel.textContent = labels[mode];
   setIcon(listen, mode === "playing" || mode === "loading" ? "pause" : "play");
+  updateVerseCountdown();
 }
 
 function resetAudio() {
   audioRequest++;
+  continuingRecitation = false;
   recitation.pause();
   if (recitation.hasAttribute("src")) {
     recitation.removeAttribute("src");
@@ -402,25 +453,28 @@ function resetAudio() {
 
 function showAudioError() {
   if (!audioUrl) return;
+  continuingRecitation = false;
   setListenMode("idle");
-  audioError.textContent = "তিলাওয়াত চালু করা যায়নি। আবার চেষ্টা করুন বা আয়াতের উৎস খুলুন।";
+  updateAudioErrorText();
   audioError.hidden = false;
+  scheduleReadingAdvance();
 }
 
-listen.addEventListener("click", async () => {
+function updateAudioErrorText() {
+  audioError.textContent = uiText("তিলাওয়াত চালু করা যায়নি। আবার চেষ্টা করুন বা আয়াতের উৎস খুলুন।",
+    "Could not play the recitation. Try again or open the verse source.");
+}
+
+async function playCurrentRecitation() {
   if (!audioUrl) return;
-  if (!recitation.paused) {
-    audioRequest++;
-    recitation.pause();
-    setListenMode("idle");
-    return;
-  }
+  continuingRecitation = true;
   audioError.hidden = true;
   if (recitation.getAttribute("src") !== audioUrl || recitation.error) {
     recitation.src = audioUrl;
   }
   const request = ++audioRequest;
   setListenMode("loading");
+  scheduleReadingAdvance();
   try {
     await recitation.play();
     if (request === audioRequest) {
@@ -430,18 +484,137 @@ listen.addEventListener("click", async () => {
   } catch {
     if (request === audioRequest) showAudioError();
   }
+}
+
+listen.addEventListener("click", () => {
+  if (!audioUrl) return;
+  if (listenMode === "loading" || !recitation.paused) {
+    audioRequest++;
+    continuingRecitation = false;
+    recitation.pause();
+    setListenMode("idle");
+    scheduleReadingAdvance();
+  } else {
+    playCurrentRecitation();
+  }
 });
 
 recitation.addEventListener("ended", () => {
   audioProgress.style.transform = "scaleX(0)";
   setListenMode("idle");
+  if (activeTopic && autoAdvance.checked && !next.disabled) {
+    readingTimeLeft = 0;
+    scheduleReadingAdvance();
+  } else {
+    continuingRecitation = false;
+  }
 });
-recitation.addEventListener("pause", () => setListenMode("idle"));
-recitation.addEventListener("error", showAudioError);
+recitation.addEventListener("pause", () => {
+  if (recitation.ended || !recitation.paused || listenMode !== "playing") return;
+  continuingRecitation = false;
+  setListenMode("idle");
+  scheduleReadingAdvance();
+});
+recitation.addEventListener("error", () => {
+  if (recitation.error && recitation.getAttribute("src") === audioUrl) showAudioError();
+});
 recitation.addEventListener("timeupdate", () => {
   const progress = recitation.duration > 0 ? recitation.currentTime / recitation.duration : 0;
   audioProgress.style.transform = `scaleX(${progress})`;
+  if (listenMode === "playing") updateVerseCountdown();
 });
+recitation.addEventListener("durationchange", updateVerseCountdown);
+
+function stopReadingTimer() {
+  if (readingTimer === null) return;
+  clearTimeout(readingTimer);
+  clearInterval(readingClock);
+  readingTimer = null;
+  readingClock = null;
+  readingTimeLeft = Math.max(0, readingTimeLeft - (performance.now() - readingStartedAt));
+}
+
+function canAdvanceReading() {
+  return activeTopic && !next.disabled && autoAdvance.checked && !document.hidden
+    && sourceLinks.hidden && !translationNotes.open
+    && listenMode === "idle";
+}
+
+function scheduleReadingAdvance() {
+  stopReadingTimer();
+  if (readingTimeLeft !== null && canAdvanceReading()) {
+    readingStartedAt = performance.now();
+    readingTimer = setTimeout(() => {
+      stopReadingTimer();
+      readingTimeLeft = 0;
+      if (canAdvanceReading()) selectVerse(verseIndex + 1);
+      else updateVerseCountdown();
+    }, readingTimeLeft);
+    readingClock = setInterval(updateVerseCountdown, 200);
+  }
+  updateVerseCountdown();
+}
+
+function updateVerseCountdown() {
+  verseCountdown.hidden = !activeTopic || !autoAdvance.checked || next.disabled || readingTimeLeft === null;
+  verseProgress.hidden = verseCountdown.hidden;
+  if (verseCountdown.hidden) return;
+
+  let label = uiText("পরের আয়াত", "Next verse in");
+  let secondsLeft = null;
+  let totalSeconds = 0;
+  if (listenMode === "idle") {
+    const elapsed = readingTimer === null ? 0 : performance.now() - readingStartedAt;
+    secondsLeft = (readingTimeLeft - elapsed) / 1000;
+    totalSeconds = readingDuration / 1000;
+    if (readingTimer === null) label = uiText("সময় গণনা থেমে আছে", "Countdown paused");
+  } else if (listenMode === "playing" && Number.isFinite(recitation.duration)) {
+    secondsLeft = recitation.duration - recitation.currentTime;
+    totalSeconds = recitation.duration;
+  } else {
+    label = uiText("তিলাওয়াত শেষে পরের আয়াত", "Next verse after recitation");
+  }
+  verseProgress.value = totalSeconds > 0 ? Math.min(1, Math.max(0, 1 - secondsLeft / totalSeconds)) : 0;
+  card.style.setProperty("--verse-progress-percent", `${verseProgress.value * 100}%`);
+  if (verseCountdownLabel.textContent !== label) verseCountdownLabel.textContent = label;
+  verseCountdownTime.hidden = secondsLeft === null;
+  if (secondsLeft !== null) {
+    const seconds = Math.max(0, Math.ceil(secondsLeft));
+    const remainder = seconds % 60;
+    const time = `${number(Math.floor(seconds / 60))}:${remainder < 10 ? number(0) : ""}${number(remainder)}`;
+    if (verseCountdownTime.textContent !== time) verseCountdownTime.textContent = time;
+  }
+}
+
+function estimateReadingTime(arabicText, bengaliText) {
+  const wordCount = text => text.match(/\p{L}[\p{L}\p{M}]*/gu)?.length ?? 0;
+  return Math.max(12, 4 + wordCount(arabicText) / 2.2 + wordCount(bengaliText) / 2.5) * 1000;
+}
+
+function recitationUrl(key) {
+  const [surah, ayah] = key.split(":");
+  return `https://everyayah.com/data/${reciter.value}/${surah.padStart(3, "0")}${ayah.padStart(3, "0")}.mp3`;
+}
+
+reciter.addEventListener("change", () => {
+  try {
+    localStorage.setItem("imaniyat-reciter", reciter.value);
+  } catch {}
+  if (!activeTopic || !audioUrl) return;
+  const wasPlaying = continuingRecitation && !recitation.ended;
+  resetAudio();
+  audioUrl = recitationUrl(activeTopic.verses[verseIndex]);
+  if (wasPlaying) playCurrentRecitation();
+  else scheduleReadingAdvance();
+});
+autoAdvance.addEventListener("change", () => {
+  try {
+    localStorage.setItem("imaniyat-auto-advance", autoAdvance.checked ? "on" : "off");
+  } catch {}
+  scheduleReadingAdvance();
+});
+document.addEventListener("visibilitychange", scheduleReadingAdvance);
+translationNotes.addEventListener("toggle", scheduleReadingAdvance);
 
 function loadChapter(surah) {
   if (QURAN_CHAPTERS[surah]) return Promise.resolve(QURAN_CHAPTERS[surah]);
@@ -465,23 +638,42 @@ function loadChapter(surah) {
   return request;
 }
 
-async function renderVerse({ announce = false } = {}) {
-  const request = ++verseRequest;
-  resetAudio();
+function updateVerseLabels(announce = false) {
   const topic = activeTopic;
   const key = topic.verses[verseIndex];
   const [surah, ayah] = key.split(":");
   const total = topic.verses.length;
 
-  reference.textContent = `সূরা ${surahs[surah]} · ${number(surah)}:${number(ayah)}`;
-  position.textContent = `${number(total)}টির মধ্যে ${number(verseIndex + 1)}`;
-  if (topic.featuredRefs?.has(key)) verseMatch.textContent = "বাছাই করা আয়াত";
-  else if (!topic.featuredRefs || topic.thematicRefs.has(key)) verseMatch.textContent = "বিষয়সূচির মিল";
-  else verseMatch.textContent = "ধারাবাহিক প্রসঙ্গ";
-  source.href = `https://quran.com/bn/${key}`;
+  reference.textContent = uiText(`সূরা ${surahs[surah]} · ${number(surah)}:${number(ayah)}`,
+    `Surah ${number(surah)}:${number(ayah)}`);
+  position.textContent = uiText(`আয়াত ${number(verseIndex + 1)} / ${number(total)}`,
+    `${number(verseIndex + 1)} of ${number(total)}`);
+  if (topic.featuredRefs?.has(key)) verseMatch.textContent = uiText("বাছাই করা আয়াত", "Featured verse");
+  else if (!topic.featuredRefs || topic.thematicRefs.has(key)) verseMatch.textContent = uiText("বিষয়সূচির মিল", "Topic match");
+  else verseMatch.textContent = uiText("ধারাবাহিক প্রসঙ্গ", "Related context");
+  source.href = `https://quran.com/${uiText("bn/", "")}${key}`;
   previous.disabled = verseIndex === 0;
   next.disabled = verseIndex === total - 1;
-  announcement.textContent = announce ? `${position.textContent}। ${reference.textContent}` : "";
+  announcement.textContent = announce
+    ? `${position.textContent}${uiText("।", ".")} ${reference.textContent}` : "";
+}
+
+function updateVerseLoadText() {
+  verseLoadMessage.textContent = verseRetry.hidden
+    ? uiText("আয়াত লোড হচ্ছে…", "Loading verse…")
+    : uiText("আয়াত লোড করা যায়নি।", "Could not load this verse.");
+}
+
+async function renderVerse({ announce = false, playAudio = false } = {}) {
+  const request = ++verseRequest;
+  stopReadingTimer();
+  readingTimeLeft = null;
+  resetAudio();
+  showVerseSources(false);
+  const topic = activeTopic;
+  const key = topic.verses[verseIndex];
+  const [surah, ayah] = key.split(":");
+  updateVerseLabels(announce);
   card.removeAttribute("data-turn");
   verseRetry.hidden = true;
 
@@ -489,14 +681,14 @@ async function renderVerse({ announce = false } = {}) {
   if (!chapter) {
     verseContent.hidden = true;
     verseLoading.hidden = false;
-    verseLoadMessage.textContent = "আয়াত লোড হচ্ছে…";
+    updateVerseLoadText();
     listen.disabled = true;
     try {
       chapter = await loadChapter(surah);
     } catch {
       if (request !== verseRequest || activeTopic !== topic) return;
-      verseLoadMessage.textContent = "আয়াত লোড করা যায়নি।";
       verseRetry.hidden = false;
+      updateVerseLoadText();
       return;
     }
   }
@@ -513,9 +705,12 @@ async function renderVerse({ announce = false } = {}) {
   context.hidden = !VERSE_CONTEXT[key];
   verseLoading.hidden = true;
   verseContent.hidden = false;
-  const audioId = surah.padStart(3, "0") + ayah.padStart(3, "0");
-  audioUrl = `https://everyayah.com/data/Alafasy_128kbps/${audioId}.mp3`;
+  audioUrl = recitationUrl(key);
   listen.disabled = false;
+  readingDuration = estimateReadingTime(arabicText, meaningText);
+  readingTimeLeft = readingDuration;
+  if (playAudio) playCurrentRecitation();
+  else scheduleReadingAdvance();
   if (announce && !reducedMotion.matches) card.setAttribute("data-turn", "");
 }
 
@@ -523,10 +718,11 @@ function selectVerse(index) {
   if (!activeTopic || !Number.isInteger(index) || index < 0 || index >= activeTopic.verses.length) return;
   const focusedControl = document.activeElement;
   verseIndex = index;
-  renderVerse({ announce: true });
+  renderVerse({ announce: true, playAudio: continuingRecitation });
   if (focusedControl === next && next.disabled) previous.focus({ preventScroll: true });
   if (focusedControl === previous && previous.disabled) next.focus({ preventScroll: true });
-  if (card.getBoundingClientRect().top < 12) card.scrollIntoView({ block: "start" });
+  const cardStart = verseCountdown.hidden ? card : verseCountdown;
+  if (cardStart.getBoundingClientRect().top < 12) cardStart.scrollIntoView({ block: "start" });
 }
 
 previous.addEventListener("click", () => selectVerse(verseIndex - 1));
@@ -541,6 +737,8 @@ function normalizeSearch(value) {
 }
 
 const searchFillers = new Set(["আমি", "আমার", "আমাকে", "আমাদের", "আছে", "খুব", "অনেক", "করি", "করতে", "চাই", "কী", "কি", "কেন", "হচ্ছে", "লাগছে", "নিয়ে", "জন্য", "না", "এখন", "করব", "পাচ্ছি", "পাচ্ছে", "পাইনি", "পারছি", "হয়েছে", "গেছি", "নেই", "অনুভব", "করছি", "ফিল"].map(normalizeSearch));
+for (const word of ["i", "am", "feel", "feeling", "my", "me", "very", "about"]) searchFillers.add(word);
+const englishSearchAliases = { hope: "hopelessness despair depression", calm: "anxiety stress worry", lonely: "loneliness isolation" };
 
 function followRoute(event, route, link) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -550,11 +748,12 @@ function followRoute(event, route, link) {
 }
 
 const catalogSections = allTopicGroups.map(group => {
-  topicGroup.add(new Option(group.label, group.id));
+  const option = new Option(topicLabel(group), group.id);
+  topicGroup.add(option);
   const section = document.createElement("section");
   section.className = "catalog-group";
   const heading = document.createElement("h2");
-  heading.textContent = group.label;
+  heading.textContent = topicLabel(group);
   const list = document.createElement("ul");
   list.className = "catalog-list";
 
@@ -563,20 +762,20 @@ const catalogSections = allTopicGroups.map(group => {
     const link = document.createElement("a");
     link.className = "catalog-topic";
     link.href = "#" + topic.id;
-    link.innerHTML = '<span></span><small></small><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>';
-    link.firstElementChild.textContent = topic.label;
-    link.querySelector("small").textContent = number(topic.verses.length) + "টি আয়াত";
+    link.innerHTML = '<span></span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>';
+    link.firstElementChild.textContent = topicLabel(topic);
     link.addEventListener("click", event => followRoute(event, topic.id, link));
     item.append(link);
     list.append(item);
-    const searchable = normalizeSearch([topic.label, topic.keywords, group.label].join(" "));
+    const searchable = normalizeSearch([topic.label, topic.keywords, group.label,
+      englishTopicLabel(topic), englishTopicLabel(group), englishSearchAliases[topic.id]].join(" "));
     const keywords = normalizeSearch([topic.label, topic.keywords].join(" ")).split(" ");
-    return { item, searchable, keywords };
+    return { item, topic, link, searchable, keywords };
   });
 
   section.append(heading, list);
   catalogGroups.append(section);
-  return { group, section, entries };
+  return { group, option, section, heading, entries };
 });
 
 let allowVoiceSuggestions = false;
@@ -617,7 +816,10 @@ function filterCatalog() {
     for (const entry of entries) entry.item.hidden = !matches.has(entry);
     section.hidden = !entries.some(entry => matches.has(entry));
   }
-  catalogCount.textContent = number(matches.size) + (suggesting && matches.size ? "টি সম্ভাব্য বিষয়" : "টি বিষয়");
+  const count = matches.size;
+  catalogCount.textContent = number(count) + (suggesting && count
+    ? uiText("টি সম্ভাব্য বিষয়", count === 1 ? " suggested topic" : " suggested topics")
+    : uiText("টি বিষয়", count === 1 ? " topic" : " topics"));
   catalogEmpty.hidden = matches.size > 0;
 }
 
@@ -645,6 +847,14 @@ function navigate(id) {
   showRoute({ focus: true });
 }
 
+function updateReaderHeading(topic) {
+  readerTitle.textContent = topicLabel(topic);
+  readerCount.textContent = number(topic.verses.length) + uiText("টি আয়াত",
+    topic.verses.length === 1 ? " verse" : " verses");
+  backButton.setAttribute("aria-label", history.state?.imaniyatFrom === ""
+    ? uiText("প্রথম পর্দা", "Home") : uiText("সব বিষয়", "All topics"));
+}
+
 function showRoute({ focus = false } = {}) {
   const route = location.hash.slice(1);
   const topic = topicsById.get(route);
@@ -653,6 +863,7 @@ function showRoute({ focus = false } = {}) {
   const oldRoute = currentRoute;
   currentRoute = nextRoute;
   clearPendingSelection();
+  if (nextRoute !== "" && backgroundDialog.open) backgroundDialog.close();
   if (nextRoute !== "") cancelVoiceSearch();
 
   landing.hidden = nextRoute !== "";
@@ -664,14 +875,12 @@ function showRoute({ focus = false } = {}) {
   if (topic) {
     activeTopic = topic;
     verseIndex = 0;
-    readerTitle.textContent = topic.label;
-    readerCount.textContent = number(topic.verses.length) + "টি আয়াত";
-    readerConnection.textContent = topic.connection ?? "";
-    readerConnection.hidden = !topic.connection;
-    readerBackLabel.textContent = history.state?.imaniyatFrom === "" ? "প্রথম পর্দা" : "সব বিষয়";
+    updateReaderHeading(topic);
     renderVerse();
     focusTarget = readerTitle;
   } else {
+    stopReadingTimer();
+    readingTimeLeft = null;
     if (activeTopic) resetAudio();
     activeTopic = null;
     if (nextRoute === "topics") {
@@ -727,4 +936,32 @@ backButton.addEventListener("click", () => goBack("topics"));
 homeLink.addEventListener("click", event => followRoute(event, ""));
 window.addEventListener("popstate", () => showRoute({ focus: true }));
 window.addEventListener("hashchange", () => showRoute({ focus: true }));
+
+const languageSwitch = document.getElementById("language-switch");
+languageSwitch.value = interfaceLanguage;
+languageSwitch.addEventListener("change", () => {
+  interfaceLanguage = languageSwitch.value;
+  try {
+    localStorage.setItem("imaniyat-language", interfaceLanguage);
+  } catch {}
+  applyInterfaceLanguage();
+  applyTheme(document.documentElement.dataset.theme);
+  for (const button of topicField.querySelectorAll(".topic-button")) {
+    button.firstElementChild.textContent = topicLabel(topicsById.get(button.dataset.topic));
+  }
+  for (const { group, option, heading, entries } of catalogSections) {
+    option.textContent = heading.textContent = topicLabel(group);
+    for (const { topic, link } of entries) link.firstElementChild.textContent = topicLabel(topic);
+  }
+  filterCatalog();
+  refreshVoiceLanguage();
+  refreshBackgroundLanguage();
+  if (activeTopic) {
+    updateReaderHeading(activeTopic);
+    updateVerseLabels();
+    updateVerseLoadText();
+    updateAudioErrorText();
+    setListenMode(listenMode);
+  }
+});
 showRoute();

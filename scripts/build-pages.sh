@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 mkdir -p _site
-cp index.html styles.css app.js topics.js verses.js voice-search.js _site/
+cp index.html styles.css language.js backgrounds.js app.js topics.js verses.js voice-search.js _site/
 cp -R assets data _site/
 
 model_dir="_site/assets/voice/models/whisper-bangla/onnx"
