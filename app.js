@@ -690,12 +690,10 @@ function finishVerseAudio() {
   playingTranslation = false;
   setListenMode("idle");
   recitation.pause();
-  if (activeTopic && autoAdvance.checked && !next.disabled) {
-    readingTimeLeft = 0;
-    scheduleReadingAdvance();
-  } else {
+  if (!activeTopic || !autoAdvance.checked || next.disabled) {
     continuingRecitation = false;
   }
+  scheduleReadingAdvance();
 }
 
 recitation.addEventListener("ended", () => {
@@ -740,15 +738,20 @@ function stopReadingTimer() {
   readingTimeLeft = Math.max(0, readingTimeLeft - (performance.now() - readingStartedAt));
 }
 
-function canAdvanceReading() {
+function canRunReadingTimer() {
   return activeTopic && !next.disabled && autoAdvance.checked && !document.hidden
     && sourceLinks.hidden && !translationNotes.open && !readerSettings.open
-    && listenMode === "idle" && !playingTranslation;
+    && !(listenMode === "idle" && playingTranslation);
+}
+
+function canAdvanceReading() {
+  return canRunReadingTimer() && listenMode === "idle" && !playingTranslation;
 }
 
 function scheduleReadingAdvance() {
   stopReadingTimer();
-  if (readingTimeLeft !== null && canAdvanceReading()) {
+  if (readingTimeLeft !== null && canRunReadingTimer()
+    && (readingTimeLeft > 0 || canAdvanceReading())) {
     readingStartedAt = performance.now();
     readingTimer = setTimeout(() => {
       stopReadingTimer();
@@ -767,12 +770,16 @@ function updateVerseCountdown() {
 
   let label = uiText("পরের আয়াত", "Next verse in");
   let secondsLeft = null;
+  const elapsed = readingTimer === null ? 0 : performance.now() - readingStartedAt;
+  const readingSecondsLeft = (readingTimeLeft - elapsed) / 1000;
   if (listenMode === "idle" && playingTranslation) {
     label = uiText("বাংলা অনুবাদ বিরতিতে", "Bengali translation paused");
   } else if (listenMode === "idle") {
-    const elapsed = readingTimer === null ? 0 : performance.now() - readingStartedAt;
-    secondsLeft = (readingTimeLeft - elapsed) / 1000;
+    secondsLeft = readingSecondsLeft;
     if (readingTimer === null) label = uiText("সময় গণনা থেমে আছে", "Countdown paused");
+  } else if (readingSecondsLeft > 0) {
+    label = uiText("পড়ার সময় বাকি", "Reading time left");
+    secondsLeft = readingSecondsLeft;
   } else if (translationClip) {
     label = uiText("বাংলা অনুবাদ শেষে পরের আয়াত", "Next verse after Bengali translation");
     if (playingTranslation && listenMode === "playing") {
@@ -796,7 +803,8 @@ function updateVerseCountdown() {
 
 function estimateReadingTime(arabicText, bengaliText) {
   const wordCount = text => text.match(/\p{L}[\p{L}\p{M}]*/gu)?.length ?? 0;
-  return Math.max(12, 4 + wordCount(arabicText) / 2.2 + wordCount(bengaliText) / 2.5) * 1000;
+  const readingSeconds = 4 + wordCount(arabicText) / 2.2 + wordCount(bengaliText) / 2.5;
+  return Math.max(45, readingSeconds) * 1000;
 }
 
 function recitationUrl(key) {
