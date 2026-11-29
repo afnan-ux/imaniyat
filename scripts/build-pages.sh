@@ -3,8 +3,15 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 mkdir -p _site
-cp index.html styles.css language.js backgrounds.js app.js topics.js verses.js voice-search.js _site/
+cp styles.css language.js backgrounds.js app.js topics.js verses.js voice-search.js _site/
 cp -R assets data _site/
+
+release="${GITHUB_SHA:-$(shasum -a 256 index.html styles.css language.js backgrounds.js app.js topics.js verses.js voice-search.js data/quran-index.js | shasum -a 256 | cut -c1-40)}"
+sed -E \
+  -e "s/name=\"imaniyat-release\" content=\"local\"/name=\"imaniyat-release\" content=\"${release}\"/" \
+  -e "s@((href|src)=\"(styles\\.css|[a-z-]+\\.js|data/quran-index\\.js|assets/imaniyat-logo\\.svg))(\\?[^\"]*)?\"@\\1?v=${release}\"@g" \
+  index.html > _site/index.html
+printf '{"release":"%s"}\n' "$release" > _site/release.json
 
 while read -r checksum model_dir filename model_url; do
   destination="_site/assets/voice/models/$model_dir/onnx/$filename"

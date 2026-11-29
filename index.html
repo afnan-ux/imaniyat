@@ -2,6 +2,7 @@
 <html lang="bn" data-theme="dark" prefix="og: https://ogp.me/ns#">
 <head>
   <meta charset="utf-8">
+  <meta name="imaniyat-release" content="local">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17141a">
   <meta name="description" content="আপনার অনুভূতি বা বিষয় বেছে নিয়ে কুরআনের আয়াত পড়ুন, বাংলা ভাবার্থ দেখুন ও তিলাওয়াত শুনুন।">
@@ -28,6 +29,35 @@
         document.documentElement.dataset.theme = "light";
       }
     } catch {}
+  </script>
+  <script>
+    (() => {
+      const current = document.querySelector('meta[name="imaniyat-release"]').content;
+      if (current === "local" || location.protocol === "file:") return;
+
+      async function checkForRelease() {
+        try {
+          const manifest = new URL("release.json", document.baseURI);
+          manifest.searchParams.set("check", Date.now());
+          const response = await fetch(manifest, { cache: "no-store" });
+          if (!response.ok) return;
+          const { release } = await response.json();
+          if (!/^[a-f0-9]{40}$/.test(release) || release === current) return;
+
+          const page = new URL(location.href);
+          if (page.searchParams.get("release") === release) return;
+          page.searchParams.set("release", release);
+          location.replace(page.href);
+        } catch {
+          // The current release remains usable when the version check is unavailable.
+        }
+      }
+
+      checkForRelease();
+      addEventListener("pageshow", event => {
+        if (event.persisted) checkForRelease();
+      });
+    })();
   </script>
   <link rel="stylesheet" href="styles.css?v=search-placeholder-opacity">
   <script src="language.js?v=restored-topic-labels" defer></script>
