@@ -380,7 +380,6 @@ body:has(#landing:not([hidden])) .landing-search { display: grid; }
   font-size: 12px;
   line-height: 1.4;
 }
-.landing-credit span { white-space: nowrap; }
 .landing-credit a { font-weight: 500; text-underline-offset: 2px; }
 :is(.all-topics-link, .background-picker):hover { background: color-mix(in srgb, var(--hover-surface) 90%, transparent); }
 .background-dialog {

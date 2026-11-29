@@ -176,6 +176,7 @@ const mobileRows = matchMedia("(max-width: 720px)");
 const landing = document.getElementById("landing");
 const scene = landing.querySelector(".scene");
 const topicField = document.getElementById("topic-field");
+const topicTrack = document.createElement("div");
 const topicButtonTemplate = document.getElementById("topic-button-template");
 const homeLink = document.getElementById("home-link");
 const landingSearchForm = document.getElementById("landing-search-form");
@@ -243,11 +244,9 @@ let verseIndex = 0;
 let verseRequest = 0;
 const chapterRequests = new Map();
 let selectionTimer = null;
-let streamFrame = null;
-let lastFrameTime = 0;
-let scrollRemainder = 0;
+let streamAnimation = null;
+let resumeTimer = null;
 let scriptedScrollTop = 0;
-let manualUntil = 0;
 let activePointer = null;
 let hoveredTopic = null;
 let suppressTopicClick = false;
@@ -324,14 +323,16 @@ function setTopicScroll(top) {
 }
 
 function keepStreamLooping() {
-  const cycleHeight = topicField.firstElementChild.offsetHeight;
+  const cycleHeight = topicTrack.firstElementChild.getBoundingClientRect().height;
   const top = topicField.scrollTop;
   if (!cycleHeight) return;
   if (top < cycleHeight / 2) setTopicScroll(top + cycleHeight);
   else if (top >= cycleHeight * 2) setTopicScroll(top - cycleHeight);
+  if (activePointer?.mouse) activePointer.top += topicField.scrollTop - top;
 }
 
 function renderTopicRows() {
+  stopTopicMotion();
   visibleTopics.disconnect();
   const columns = mobileRows.matches ? 2 : 3;
   const cycle = document.createElement("div");
@@ -353,44 +354,60 @@ function renderTopicRows() {
     }
     cycle.append(row);
   } while (index !== 0);
-  topicField.replaceChildren(cycle.cloneNode(true), cycle, cycle.cloneNode(true));
+  topicTrack.replaceChildren(cycle.cloneNode(true), cycle, cycle.cloneNode(true));
   topicField.querySelectorAll(".topic-button").forEach(button => visibleTopics.observe(button));
-  setTopicScroll(cycle.offsetHeight);
+  setTopicScroll(cycle.getBoundingClientRect().height);
+  syncTopicMotion();
 }
 
-function scrollTopicsAutomatically(now) {
-  const elapsed = lastFrameTime ? Math.min(now - lastFrameTime, 48) : 0;
-  lastFrameTime = now;
-  if (!activePointer && !hoveredTopic?.isConnected && now >= manualUntil && selectionTimer === null
-      && !topicField.matches(":focus-visible") && !topicField.querySelector(".topic-button:focus-visible")) {
-    scrollRemainder += elapsed * .024;
-    const distance = Math.floor(scrollRemainder);
-    if (distance) {
-      scrollRemainder -= distance;
-      setTopicScroll(topicField.scrollTop + distance);
-      keepStreamLooping();
-    }
-  }
-  streamFrame = requestAnimationFrame(scrollTopicsAutomatically);
+function stopTopicMotion() {
+  if (!streamAnimation) return;
+  const { animation, distance } = streamAnimation;
+  const progress = animation.effect.getComputedTiming().progress ?? 0;
+  streamAnimation = null;
+  animation.cancel();
+  // Preserve the visible position when handing control back to native scrolling.
+  if (progress) setTopicScroll(topicField.scrollTop + distance * progress);
+  keepStreamLooping();
 }
 
 function syncTopicMotion() {
-  if (landing.hidden || backgroundDialog.open || reducedMotion.matches) {
-    cancelAnimationFrame(streamFrame);
-    streamFrame = null;
-    lastFrameTime = 0;
+  if (landing.hidden || document.hidden || backgroundDialog.open || reducedMotion.matches
+    || activePointer || hoveredTopic?.isConnected || resumeTimer !== null || selectionTimer !== null
+    || topicField.matches(":focus-visible, :has(.topic-button:focus-visible)")) {
+    stopTopicMotion();
     if (landing.hidden) hoveredTopic = null;
-  } else if (streamFrame === null) {
-    streamFrame = requestAnimationFrame(scrollTopicsAutomatically);
+    return;
   }
+  if (streamAnimation) return;
+
+  keepStreamLooping();
+  const cycleHeight = topicTrack.firstElementChild.getBoundingClientRect().height;
+  const distance = Math.ceil(cycleHeight * 2) - topicField.scrollTop;
+  if (distance <= 0) return;
+  const animation = topicTrack.animate(
+    [{ transform: "translateY(0)" }, { transform: `translateY(${-distance}px)` }],
+    { duration: distance / .024, easing: "linear", fill: "forwards" },
+  );
+  streamAnimation = { animation, distance };
+  animation.onfinish = () => {
+    stopTopicMotion();
+    syncTopicMotion();
+  };
 }
 
 function pauseForManualScroll() {
-  manualUntil = performance.now() + 1400;
+  stopTopicMotion();
+  clearTimeout(resumeTimer);
+  resumeTimer = setTimeout(() => {
+    resumeTimer = null;
+    syncTopicMotion();
+  }, 1400);
 }
 
 topicField.addEventListener("scroll", () => {
-  if (topicField.scrollTop !== scriptedScrollTop) pauseForManualScroll();
+  if (topicField.scrollTop === scriptedScrollTop) return;
+  pauseForManualScroll();
   keepStreamLooping();
 }, { passive: true });
 topicField.addEventListener("wheel", pauseForManualScroll, { passive: true });
@@ -400,6 +417,7 @@ function updateTopicHover(event) {
   const target = event.type === "pointerout" ? event.relatedTarget : event.target;
   hoveredTopic = target instanceof Element && topicField.contains(target)
     ? target.closest(".topic-button") : null;
+  syncTopicMotion();
 }
 
 topicField.addEventListener("pointerover", updateTopicHover);
@@ -409,8 +427,8 @@ topicField.addEventListener("pointerdown", event => {
   if (!event.isPrimary || event.button !== 0) return;
   if (event.pointerType !== "mouse") hoveredTopic = null;
   suppressTopicClick = false;
-  activePointer = { id: event.pointerId, y: event.clientY, top: topicField.scrollTop, mouse: event.pointerType === "mouse" };
   pauseForManualScroll();
+  activePointer = { id: event.pointerId, y: event.clientY, top: topicField.scrollTop, mouse: event.pointerType === "mouse" };
 });
 window.addEventListener("pointermove", event => {
   if (activePointer?.id !== event.pointerId || !activePointer.mouse) return;
@@ -418,6 +436,7 @@ window.addEventListener("pointermove", event => {
   if (!suppressTopicClick && Math.abs(distance) < 5) return;
   suppressTopicClick = true;
   setTopicScroll(activePointer.top + distance);
+  keepStreamLooping();
 });
 for (const eventName of ["pointerup", "pointercancel"]) {
   window.addEventListener(eventName, event => {
@@ -434,14 +453,25 @@ topicField.addEventListener("click", event => {
   scene.setAttribute("data-selected", "");
   button.setAttribute("data-selected", "");
   if (reducedMotion.matches) navigate(topicId);
-  else selectionTimer = setTimeout(() => navigate(topicId), 180);
+  else {
+    selectionTimer = setTimeout(() => navigate(topicId), 180);
+    syncTopicMotion();
+  }
 });
 
+topicField.addEventListener("focusin", syncTopicMotion);
+topicField.addEventListener("focusout", () => queueMicrotask(syncTopicMotion));
+document.addEventListener("visibilitychange", syncTopicMotion);
 reducedMotion.addEventListener("change", syncTopicMotion);
 backgroundPicker.addEventListener("click", syncTopicMotion);
 backgroundDialog.addEventListener("close", syncTopicMotion);
 mobileRows.addEventListener("change", renderTopicRows);
+topicField.append(topicTrack);
 renderTopicRows();
+new ResizeObserver(() => {
+  stopTopicMotion();
+  syncTopicMotion();
+}).observe(topicField);
 
 function setListenMode(mode) {
   listenMode = mode;
