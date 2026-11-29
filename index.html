@@ -9,7 +9,7 @@
   <link rel="icon" href="assets/imaniyat-logo.svg?v=soft-oxblood" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&display=swap" rel="stylesheet">
   <script>
     try {
       if (localStorage.getItem("imaniyat-theme") === "light") {
@@ -17,14 +17,14 @@
       }
     } catch {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=verse-straight-edge">
+  <link rel="stylesheet" href="styles.css?v=landing-credit">
   <script src="language.js?v=restored-topic-labels" defer></script>
   <script src="backgrounds.js" defer></script>
   <script src="verses.js" defer></script>
   <script src="data/quran-index.js" defer></script>
   <script src="topics.js" defer></script>
   <script src="voice-search.js?v=language-switcher" defer></script>
-  <script src="app.js?v=verse-border-progress" defer></script>
+  <script src="app.js?v=stored-narration" defer></script>
 </head>
 <body>
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -168,10 +168,10 @@
     <section class="landing" id="landing" aria-labelledby="landing-title">
       <div class="scene">
         <div class="intro">
-          <h1 id="landing-title" tabindex="-1"><span data-en="How are you">আজ মনটা</span> <em data-en="feeling?">কেমন?</em></h1>
-          <p id="topic-prompt" data-en="Choose a topic that matches how you feel.">যে বিষয়টি আপনার সঙ্গে মেলে, সেটি বেছে নিন।</p>
+          <h1 id="landing-title" tabindex="-1"><span data-en="How are you feeling">এখন কেমন</span> <em data-en="right now?">অনুভব করছো?</em></h1>
         </div>
-        <div class="topic-field" id="topic-field" tabindex="0" role="group" aria-labelledby="topic-prompt"></div>
+        <div class="topic-field" id="topic-field" tabindex="0" role="group" aria-label="অনুভূতির বিষয়" data-en-label="Topics by feeling"></div>
+        <p class="landing-credit">Made with ❤️ <span>by <a href="https://www.linkedin.com/in/afnanux/" target="_blank" rel="noopener noreferrer">Afnan</a></span></p>
         <a class="all-topics-link" id="all-topics-link" href="#topics" data-en="All topics">সব বিষয়</a>
         <button type="button" class="background-picker" id="background-picker" aria-label="ব্যাকগ্রাউন্ড বদলান" data-en-label="Change background" aria-haspopup="dialog" aria-controls="background-dialog">
           <svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>
@@ -226,9 +226,33 @@
           <span id="verse-countdown-label"></span>
           <bdi id="verse-countdown-time"></bdi>
         </div>
+        <details class="reader-settings" id="reader-settings">
+          <summary class="back-button reader-settings-button" aria-label="পাঠের সেটিংস" data-en-label="Reading settings">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M9.7 3h4.6l.6 2.6 1.5.9 2.5-.8 2.3 4-1.9 1.8v1.8l1.9 1.8-2.3 4-2.5-.8-1.5.9-.6 2.6H9.7l-.6-2.6-1.5-.9-2.5.8-2.3-4 1.9-1.8v-1.8L2.8 9.7l2.3-4 2.5.8 1.5-.9Z"/>
+              <circle cx="12" cy="12.4" r="3"/>
+            </svg>
+          </summary>
+          <div class="reader-playback-options">
+            <label class="reader-reciter">
+              <span data-en="Reciter">কারি</span>
+              <select id="reciter">
+                <option value="Alafasy_128kbps" data-en="Mishary Rashid Alafasy">মিশারি রাশিদ আল-আফাসি</option>
+                <option value="Husary_128kbps" data-en="Mahmoud Khalil Al-Husary · Murattal">মাহমুদ খলিল আল-হুসারি · মুরাত্তাল</option>
+                <option value="Minshawy_Murattal_128kbps" data-en="Muhammad Siddiq Al-Minshawi · Murattal">মুহাম্মদ সিদ্দিক আল-মিনশাওয়ি · মুরাত্তাল</option>
+                <option value="Abdul_Basit_Mujawwad_128kbps" data-en="Abdul Basit Abdus Samad · Mujawwad">আব্দুল বাসিত আব্দুস সামাদ · মুজাওয়াদ</option>
+                <option value="Abdurrahmaan_As-Sudais_192kbps" data-en="Abdurrahman As-Sudais">আব্দুর রহমান আস-সুদাইস</option>
+                <option value="MaherAlMuaiqly128kbps" selected data-en="Maher Al Muaiqly">মাহের আল-মুয়াইকিলি</option>
+              </select>
+            </label>
+            <label class="reader-auto-advance">
+              <input id="auto-advance" type="checkbox" checked>
+              <span data-en="Auto-advance">স্বয়ংক্রিয় পাঠ</span>
+            </label>
+          </div>
+        </details>
       </div>
       <article class="verse-card" id="verse-card" aria-labelledby="verse-reference">
-        <progress class="sr-only" id="verse-progress" value="0" max="1" aria-label="পরের আয়াত পর্যন্ত অগ্রগতি" data-en-label="Progress to the next verse" hidden></progress>
         <div class="verse-top">
           <div class="verse-reference-group">
             <span class="verse-reference" id="verse-reference"></span>
@@ -264,30 +288,14 @@
               <a class="source-link" id="verse-source" target="_blank" rel="noopener noreferrer">
                 <span data-en="Verse source">আয়াতের উৎস</span> <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
               </a>
-              <a class="source-link" href="https://tanzil.net/" target="_blank" rel="noopener noreferrer" aria-label="আরবি পাঠের উৎস, Tanzil Project" data-en-label="Arabic text source, Tanzil Project">Tanzil</a>
+              <a class="source-link" href="https://api.quranpedia.net/dumps?lang=en" target="_blank" rel="noopener noreferrer" data-en="Arabic text · Quranpedia">আরবি পাঠ · Quranpedia</a>
               <a class="source-link" href="https://quranenc.com/en/browse/bengali_rwwad" target="_blank" rel="noopener noreferrer" data-en="Rowwad Translation Center · QuranEnc.com">রুওয়াদ অনুবাদ কেন্দ্র · QuranEnc.com</a>
+              <a class="source-link" id="bengali-audio-source" href="https://etilawa.com/en/translations/bengali/" target="_blank" rel="noopener noreferrer" data-en="Bengali audio edition · eTilawa" hidden>বাংলা অডিও সংস্করণ · eTilawa</a>
+              <a class="source-link" id="bengali-narration-source" href="https://huggingface.co/facebook/mms-tts-ben" target="_blank" rel="noopener noreferrer" data-en="Generated Bengali narration · Meta MMS" hidden>তৈরি করা বাংলা কণ্ঠ · Meta MMS</a>
             </div>
           </div>
         </div>
-        <div class="audio-track" id="audio-track" hidden><div id="audio-progress"></div></div>
         <p class="audio-error" id="audio-error" role="status" hidden></p>
-        <div class="reader-playback-options">
-          <label class="reader-reciter">
-            <span data-en="Reciter">কারি</span>
-            <select id="reciter">
-              <option value="Alafasy_128kbps" data-en="Mishary Rashid Alafasy">মিশারি রাশিদ আল-আফাসি</option>
-              <option value="Husary_128kbps" data-en="Mahmoud Khalil Al-Husary · Murattal">মাহমুদ খলিল আল-হুসারি · মুরাত্তাল</option>
-              <option value="Minshawy_Murattal_128kbps" data-en="Muhammad Siddiq Al-Minshawi · Murattal">মুহাম্মদ সিদ্দিক আল-মিনশাওয়ি · মুরাত্তাল</option>
-              <option value="Abdul_Basit_Mujawwad_128kbps" data-en="Abdul Basit Abdus Samad · Mujawwad">আব্দুল বাসিত আব্দুস সামাদ · মুজাওয়াদ</option>
-              <option value="Abdurrahmaan_As-Sudais_192kbps" data-en="Abdurrahman As-Sudais">আব্দুর রহমান আস-সুদাইস</option>
-              <option value="MaherAlMuaiqly128kbps" data-en="Maher Al Muaiqly">মাহের আল-মুয়াইকিলি</option>
-            </select>
-          </label>
-          <label class="reader-auto-advance">
-            <input id="auto-advance" type="checkbox" checked>
-            <span data-en="Auto-advance">স্বয়ংক্রিয় পাঠ</span>
-          </label>
-        </div>
         <audio id="recitation" preload="none"></audio>
       </article>
       <nav class="verse-nav" aria-label="আয়াত পরিবর্তন করুন" data-en-label="Browse verses">

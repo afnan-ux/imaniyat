@@ -202,6 +202,8 @@ const arabic = document.getElementById("verse-arabic");
 const meaning = document.getElementById("verse-meaning");
 const context = document.getElementById("verse-context");
 const source = document.getElementById("verse-source");
+const bengaliAudioSource = document.getElementById("bengali-audio-source");
+const bengaliNarrationSource = document.getElementById("bengali-narration-source");
 const verseSources = document.getElementById("verse-sources");
 const sourceInfo = document.getElementById("source-info");
 const sourceLinks = document.getElementById("verse-source-links");
@@ -216,17 +218,17 @@ const translationNotes = document.getElementById("translation-notes");
 const translationNoteText = document.getElementById("translation-note-text");
 const announcement = document.getElementById("verse-announcement");
 const recitation = document.getElementById("recitation");
+const translationPreload = new Audio();
+translationPreload.preload = "auto";
 const listen = document.getElementById("listen-button");
 const listenLabel = document.getElementById("listen-label");
-const audioTrack = document.getElementById("audio-track");
-const audioProgress = document.getElementById("audio-progress");
 const audioError = document.getElementById("audio-error");
+const readerSettings = document.getElementById("reader-settings");
 const reciter = document.getElementById("reciter");
 const autoAdvance = document.getElementById("auto-advance");
 const verseCountdown = document.getElementById("verse-countdown");
 const verseCountdownLabel = document.getElementById("verse-countdown-label");
 const verseCountdownTime = document.getElementById("verse-countdown-time");
-const verseProgress = document.getElementById("verse-progress");
 try {
   const savedReciter = localStorage.getItem("imaniyat-reciter");
   if (Array.from(reciter.options).some(option => option.value === savedReciter)) reciter.value = savedReciter;
@@ -251,13 +253,19 @@ let hoveredTopic = null;
 let suppressTopicClick = false;
 let audioUrl = "";
 let audioRequest = 0;
+let translationClip = null;
+let playingTranslation = false;
+let translationAudioFailed = false;
+let narrationWorker;
+let narrationJob;
+let narrationId = 0;
+let fileNarrationBundle;
 let listenMode = "idle";
 let continuingRecitation = false;
 let readingTimer = null;
 let readingClock = null;
 let readingStartedAt = 0;
 let readingTimeLeft = null;
-let readingDuration = 0;
 
 function setIcon(element, name) {
   element.querySelector("use").setAttribute("href", "#i-" + name);
@@ -288,7 +296,14 @@ verseSources.addEventListener("focusout", event => {
 });
 document.addEventListener("pointerdown", event => {
   if (!sourceLinks.hidden && !verseSources.contains(event.target)) showVerseSources(false);
+  if (readerSettings.open && !readerSettings.contains(event.target)) readerSettings.open = false;
 });
+readerSettings.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !readerSettings.open) return;
+  readerSettings.open = false;
+  readerSettings.querySelector("summary").focus({ preventScroll: true });
+});
+readerSettings.addEventListener("toggle", scheduleReadingAdvance);
 
 function clearPendingSelection() {
   clearTimeout(selectionTimer);
@@ -321,19 +336,23 @@ function renderTopicRows() {
   const columns = mobileRows.matches ? 2 : 3;
   const cycle = document.createElement("div");
   cycle.className = "topic-cycle";
-  for (let index = 0; index < floatingTopics.length; index += columns) {
+  let index = 0;
+  // Let the next pass fill the last row so the loop repeats on a full row.
+  do {
     const row = document.createElement("div");
     row.className = "topic-row";
-    floatingTopics.slice(index, index + columns).forEach((topic, column) => {
+    for (let column = 0; column < columns; column++) {
+      const topic = floatingTopics[index];
       const button = topicButtonTemplate.content.firstElementChild.cloneNode(true);
       button.tabIndex = -1;
       button.dataset.topic = topic.id;
-      button.dataset.shape = topicShapes[(index + column) % topicShapes.length];
+      button.dataset.shape = topicShapes[index % topicShapes.length];
       button.firstElementChild.textContent = topicLabel(topic);
       row.append(button);
-    });
+      index = (index + 1) % floatingTopics.length;
+    }
     cycle.append(row);
-  }
+  } while (index !== 0);
   topicField.replaceChildren(cycle.cloneNode(true), cycle, cycle.cloneNode(true));
   topicField.querySelectorAll(".topic-button").forEach(button => visibleTopics.observe(button));
   setTopicScroll(cycle.offsetHeight);
@@ -426,33 +445,55 @@ renderTopicRows();
 
 function setListenMode(mode) {
   listenMode = mode;
+  const listenText = translationClip
+    ? uiText("তিলাওয়াত ও বাংলা অনুবাদ শুনুন", "Listen to recitation and Bengali translation")
+    : uiText("তিলাওয়াত শুনুন", "Listen to recitation");
   const labels = {
-    idle: uiText("তিলাওয়াত শুনুন", "Listen to recitation"),
-    loading: uiText("লোড হচ্ছে…", "Loading…"),
-    playing: uiText("বিরতি দিন", "Pause"),
+    idle: playingTranslation ? uiText("বাংলা অনুবাদ চালিয়ে যান", "Resume Bengali translation") : listenText,
+    loading: playingTranslation && !translationClip.url
+      ? uiText("বাংলা কণ্ঠ তৈরি হচ্ছে…", "Preparing Bengali narration…")
+      : uiText("লোড হচ্ছে…", "Loading…"),
+    playing: playingTranslation
+      ? uiText("বাংলা অনুবাদ · বিরতি দিন", "Bengali translation · Pause")
+      : uiText("বিরতি দিন", "Pause"),
   };
   listenLabel.textContent = labels[mode];
   setIcon(listen, mode === "playing" || mode === "loading" ? "pause" : "play");
   updateVerseCountdown();
 }
 
-function resetAudio() {
+function resetAudio({ keepTranslation = false } = {}) {
   audioRequest++;
   continuingRecitation = false;
+  playingTranslation = false;
+  translationAudioFailed = false;
   recitation.pause();
   if (recitation.hasAttribute("src")) {
     recitation.removeAttribute("src");
     recitation.load();
   }
+  if (!keepTranslation) {
+    if (translationPreload.hasAttribute("src")) {
+      translationPreload.removeAttribute("src");
+      translationPreload.load();
+    }
+    if (translationClip?.url?.startsWith("blob:")) URL.revokeObjectURL(translationClip.url);
+    translationClip = null;
+    if (narrationJob) {
+      narrationWorker?.postMessage({ id: ++narrationId });
+      settleNarration();
+    }
+  }
   audioUrl = "";
-  audioTrack.hidden = true;
-  audioProgress.style.transform = "scaleX(0)";
   audioError.hidden = true;
   setListenMode("idle");
 }
 
 function showAudioError() {
   if (!audioUrl) return;
+  translationAudioFailed = playingTranslation;
+  audioRequest++;
+  playingTranslation = false;
   continuingRecitation = false;
   setListenMode("idle");
   updateAudioErrorText();
@@ -461,32 +502,146 @@ function showAudioError() {
 }
 
 function updateAudioErrorText() {
-  audioError.textContent = uiText("তিলাওয়াত চালু করা যায়নি। আবার চেষ্টা করুন বা আয়াতের উৎস খুলুন।",
-    "Could not play the recitation. Try again or open the verse source.");
+  audioError.textContent = translationAudioFailed
+    ? uiText("বাংলা অনুবাদ শোনানো যায়নি। আবার চেষ্টা করুন।", "Could not play the Bengali translation. Try again.")
+    : uiText("তিলাওয়াত চালু করা যায়নি। আবার চেষ্টা করুন বা আয়াতের উৎস খুলুন।",
+      "Could not play the recitation. Try again or open the verse source.");
+}
+
+function settleNarration(wav) {
+  if (!narrationJob) return;
+  const { resolve, timeout } = narrationJob;
+  narrationJob = null;
+  clearTimeout(timeout);
+  resolve(wav ? new Blob([wav], { type: "audio/wav" }) : null);
+}
+
+function stopNarrationWorker() {
+  narrationWorker?.terminate();
+  narrationWorker = null;
+  settleNarration();
+}
+
+function useNarrationFallback() {
+  if (!translationClip?.text || translationClip.url !== translationClip.storedUrl) return false;
+  translationClip.url = "";
+  return true;
+}
+
+translationPreload.addEventListener("error", () => {
+  if (playingTranslation || translationPreload.getAttribute("src") !== translationClip?.storedUrl) return;
+  if (useNarrationFallback()) prepareNarration(translationClip);
+});
+
+async function createNarrationWorker() {
+  if (location.protocol !== "file:") {
+    return new Worker("assets/voice/narrate.js", { type: "module" });
+  }
+  fileNarrationBundle ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "file-narration.bundle.js";
+    script.onload = () => {
+      script.remove();
+      if (typeof globalThis.createFileNarrationWorker === "function") resolve();
+      else reject(new Error("Local narration bundle is invalid."));
+    };
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("Local narration bundle was not built."));
+    };
+    document.head.append(script);
+  }).catch(error => {
+    fileNarrationBundle = null;
+    throw error;
+  });
+  await fileNarrationBundle;
+  return globalThis.createFileNarrationWorker();
+}
+
+async function requestNarration(id, text) {
+  try {
+    if (!narrationWorker) {
+      const worker = await createNarrationWorker();
+      if (narrationJob?.id !== id) {
+        worker.terminate();
+        return;
+      }
+      narrationWorker = worker;
+      worker.onmessage = ({ data }) => {
+        if (data.error) console.warn("Bengali narration:", data.error);
+        if (narrationJob?.id === data.id) settleNarration(data.wav);
+      };
+      worker.onerror = event => {
+        console.warn("Bengali narration worker:", event.message);
+        stopNarrationWorker();
+      };
+    }
+    narrationWorker.postMessage({ id, text });
+  } catch (error) {
+    if (narrationJob?.id === id) {
+      console.warn("Bengali narration:", error);
+      stopNarrationWorker();
+    }
+  }
+}
+
+function prepareNarration(clip) {
+  clip.pending ??= new Promise(resolve => {
+    const id = ++narrationId;
+    const timeout = setTimeout(stopNarrationWorker, 90000);
+    narrationJob = { id, resolve, timeout };
+    requestNarration(id, clip.text);
+  }).then(blob => {
+    if (!blob) clip.pending = null;
+    return blob;
+  });
+  return clip.pending;
+}
+
+function currentAudioUrl() {
+  return playingTranslation ? translationClip.url : audioUrl;
 }
 
 async function playCurrentRecitation() {
   if (!audioUrl) return;
   continuingRecitation = true;
   audioError.hidden = true;
-  if (recitation.getAttribute("src") !== audioUrl || recitation.error) {
-    recitation.src = audioUrl;
-  }
   const request = ++audioRequest;
   setListenMode("loading");
   scheduleReadingAdvance();
   try {
-    await recitation.play();
-    if (request === audioRequest) {
-      audioTrack.hidden = false;
-      setListenMode("playing");
+    if (!playingTranslation && translationClip?.url
+      && translationPreload.getAttribute("src") !== translationClip.url) {
+      translationPreload.preload = translationClip.end == null ? "auto" : "metadata";
+      translationPreload.src = translationClip.url;
     }
+    if (translationClip?.text && !translationClip.url) {
+      const narration = prepareNarration(translationClip);
+      if (playingTranslation) {
+        const blob = await narration;
+        if (request !== audioRequest) return;
+        if (!blob) {
+          showAudioError();
+          return;
+        }
+        translationClip.url = URL.createObjectURL(blob);
+      }
+    }
+    const url = currentAudioUrl();
+    if (recitation.getAttribute("src") !== url || recitation.error) {
+      recitation.src = url;
+      if (playingTranslation && translationClip.start) recitation.currentTime = translationClip.start;
+    }
+    await recitation.play();
+    if (request === audioRequest && listenMode === "loading") setListenMode("playing");
   } catch {
-    if (request === audioRequest) showAudioError();
+    if (request !== audioRequest) return;
+    if (playingTranslation && useNarrationFallback()) playCurrentRecitation();
+    else showAudioError();
   }
 }
 
-listen.addEventListener("click", () => {
+function toggleAudio() {
   if (!audioUrl) return;
   if (listenMode === "loading" || !recitation.paused) {
     audioRequest++;
@@ -497,31 +652,52 @@ listen.addEventListener("click", () => {
   } else {
     playCurrentRecitation();
   }
-});
+}
 
-recitation.addEventListener("ended", () => {
-  audioProgress.style.transform = "scaleX(0)";
+listen.addEventListener("click", toggleAudio);
+
+function finishVerseAudio() {
+  playingTranslation = false;
   setListenMode("idle");
+  recitation.pause();
   if (activeTopic && autoAdvance.checked && !next.disabled) {
     readingTimeLeft = 0;
     scheduleReadingAdvance();
   } else {
     continuingRecitation = false;
   }
+}
+
+recitation.addEventListener("ended", () => {
+  if (!continuingRecitation || !recitation.ended || recitation.getAttribute("src") !== currentAudioUrl()) return;
+  if (!playingTranslation && translationClip) {
+    playingTranslation = true;
+    playCurrentRecitation();
+  } else {
+    finishVerseAudio();
+  }
 });
+function finishTranslationAtBoundary() {
+  if (!playingTranslation || translationClip.end == null || !continuingRecitation || recitation.seeking
+    || recitation.getAttribute("src") !== currentAudioUrl()
+    || recitation.currentTime + 0.015 < translationClip.end) return false;
+  finishVerseAudio();
+  return true;
+}
 recitation.addEventListener("pause", () => {
+  if (finishTranslationAtBoundary()) return;
   if (recitation.ended || !recitation.paused || listenMode !== "playing") return;
   continuingRecitation = false;
   setListenMode("idle");
   scheduleReadingAdvance();
 });
 recitation.addEventListener("error", () => {
-  if (recitation.error && recitation.getAttribute("src") === audioUrl) showAudioError();
+  if (!recitation.error || recitation.getAttribute("src") !== currentAudioUrl()) return;
+  if (playingTranslation && useNarrationFallback()) playCurrentRecitation();
+  else showAudioError();
 });
 recitation.addEventListener("timeupdate", () => {
-  const progress = recitation.duration > 0 ? recitation.currentTime / recitation.duration : 0;
-  audioProgress.style.transform = `scaleX(${progress})`;
-  if (listenMode === "playing") updateVerseCountdown();
+  if (!finishTranslationAtBoundary() && listenMode === "playing") updateVerseCountdown();
 });
 recitation.addEventListener("durationchange", updateVerseCountdown);
 
@@ -536,8 +712,8 @@ function stopReadingTimer() {
 
 function canAdvanceReading() {
   return activeTopic && !next.disabled && autoAdvance.checked && !document.hidden
-    && sourceLinks.hidden && !translationNotes.open
-    && listenMode === "idle";
+    && sourceLinks.hidden && !translationNotes.open && !readerSettings.open
+    && listenMode === "idle" && !playingTranslation;
 }
 
 function scheduleReadingAdvance() {
@@ -557,25 +733,27 @@ function scheduleReadingAdvance() {
 
 function updateVerseCountdown() {
   verseCountdown.hidden = !activeTopic || !autoAdvance.checked || next.disabled || readingTimeLeft === null;
-  verseProgress.hidden = verseCountdown.hidden;
   if (verseCountdown.hidden) return;
 
   let label = uiText("পরের আয়াত", "Next verse in");
   let secondsLeft = null;
-  let totalSeconds = 0;
-  if (listenMode === "idle") {
+  if (listenMode === "idle" && playingTranslation) {
+    label = uiText("বাংলা অনুবাদ বিরতিতে", "Bengali translation paused");
+  } else if (listenMode === "idle") {
     const elapsed = readingTimer === null ? 0 : performance.now() - readingStartedAt;
     secondsLeft = (readingTimeLeft - elapsed) / 1000;
-    totalSeconds = readingDuration / 1000;
     if (readingTimer === null) label = uiText("সময় গণনা থেমে আছে", "Countdown paused");
+  } else if (translationClip) {
+    label = uiText("বাংলা অনুবাদ শেষে পরের আয়াত", "Next verse after Bengali translation");
+    if (playingTranslation && listenMode === "playing") {
+      const end = translationClip.end ?? recitation.duration;
+      if (Number.isFinite(end)) secondsLeft = end - recitation.currentTime;
+    }
   } else if (listenMode === "playing" && Number.isFinite(recitation.duration)) {
     secondsLeft = recitation.duration - recitation.currentTime;
-    totalSeconds = recitation.duration;
   } else {
     label = uiText("তিলাওয়াত শেষে পরের আয়াত", "Next verse after recitation");
   }
-  verseProgress.value = totalSeconds > 0 ? Math.min(1, Math.max(0, 1 - secondsLeft / totalSeconds)) : 0;
-  card.style.setProperty("--verse-progress-percent", `${verseProgress.value * 100}%`);
   if (verseCountdownLabel.textContent !== label) verseCountdownLabel.textContent = label;
   verseCountdownTime.hidden = secondsLeft === null;
   if (secondsLeft !== null) {
@@ -596,13 +774,47 @@ function recitationUrl(key) {
   return `https://everyayah.com/data/${reciter.value}/${surah.padStart(3, "0")}${ayah.padStart(3, "0")}.mp3`;
 }
 
+// Each pair isolates one Bengali verse from the original chapter recording.
+const bengaliRecordingTimings = {
+  "49:12": [577.3, 601.12],
+  "49:13": [634.84, 655.08],
+  "50:16": [319.72, 333.16],
+  "93:8": [83.91, 89.13],
+  "99:7": [82.63, 86.02],
+  "99:8": [86.02, 90.29],
+  "103:1": [27.48, 29.39],
+  "103:2": [29.39, 31.72],
+  "103:3": [31.72, 41.91],
+  "104:1": [32.28, 36.09],
+  "104:2": [36.09, 39.47],
+  "104:3": [39.47, 44.03],
+  "104:4": [44.65, 49.85],
+  "112:1": [26.03, 29.35],
+  "112:2": [29.35, 31.76],
+  "112:3": [31.76, 36.18],
+  "112:4": [36.18, 39.46],
+};
+
+function bengaliRecordingFor(key) {
+  const range = bengaliRecordingTimings[key];
+  if (!range) return null;
+  const [start, end] = range;
+  const chapter = key.split(":")[0].padStart(3, "0");
+  const recording = `https://archive.org/download/QurantranslatedBengali/${chapter}.mp3`;
+  return { start, end, url: `${recording}#t=${start},${end}` };
+}
+
 reciter.addEventListener("change", () => {
   try {
     localStorage.setItem("imaniyat-reciter", reciter.value);
   } catch {}
   if (!activeTopic || !audioUrl) return;
+  if (playingTranslation) {
+    audioUrl = recitationUrl(activeTopic.verses[verseIndex]);
+    return;
+  }
   const wasPlaying = continuingRecitation && !recitation.ended;
-  resetAudio();
+  resetAudio({ keepTranslation: true });
   audioUrl = recitationUrl(activeTopic.verses[verseIndex]);
   if (wasPlaying) playCurrentRecitation();
   else scheduleReadingAdvance();
@@ -622,7 +834,7 @@ function loadChapter(surah) {
 
   const request = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = `data/quran/${surah.padStart(3, "0")}.js`;
+    script.src = `data/quran/${surah.padStart(3, "0")}.js?v=indopak`;
     script.onload = () => {
       script.remove();
       if (QURAN_CHAPTERS[surah]) resolve(QURAN_CHAPTERS[surah]);
@@ -676,6 +888,8 @@ async function renderVerse({ announce = false, playAudio = false } = {}) {
   updateVerseLabels(announce);
   card.removeAttribute("data-turn");
   verseRetry.hidden = true;
+  bengaliAudioSource.hidden = true;
+  bengaliNarrationSource.hidden = true;
 
   let chapter = QURAN_CHAPTERS[surah];
   if (!chapter) {
@@ -706,9 +920,16 @@ async function renderVerse({ announce = false, playAudio = false } = {}) {
   verseLoading.hidden = true;
   verseContent.hidden = false;
   audioUrl = recitationUrl(key);
+  const recording = bengaliRecordingFor(key);
+  const chapterFile = surah.padStart(3, "0");
+  const verseFile = ayah.padStart(3, "0");
+  const storedUrl = `assets/bengali-audio/${chapterFile}/${verseFile}.mp3`;
+  translationClip = recording ?? { url: storedUrl, storedUrl, text: meaningText };
+  bengaliAudioSource.hidden = !recording;
+  bengaliNarrationSource.hidden = Boolean(recording);
+  setListenMode("idle");
   listen.disabled = false;
-  readingDuration = estimateReadingTime(arabicText, meaningText);
-  readingTimeLeft = readingDuration;
+  readingTimeLeft = estimateReadingTime(arabicText, meaningText);
   if (playAudio) playCurrentRecitation();
   else scheduleReadingAdvance();
   if (announce && !reducedMotion.matches) card.setAttribute("data-turn", "");
@@ -862,6 +1083,7 @@ function showRoute({ focus = false } = {}) {
   if (nextRoute === currentRoute) return;
   const oldRoute = currentRoute;
   currentRoute = nextRoute;
+  readerSettings.open = false;
   clearPendingSelection();
   if (nextRoute !== "" && backgroundDialog.open) backgroundDialog.close();
   if (nextRoute !== "") cancelVoiceSearch();

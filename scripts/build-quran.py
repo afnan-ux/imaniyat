@@ -1,10 +1,11 @@
 """Build static Quran data from the publisher exports, without changing verse text.
 
-Usage: python3 scripts/build-quran.py TANZIL_TEXT ROWWAD_CSV QSAC_CSV QSAC_ONTOLOGY
+Usage: python3 scripts/build-quran.py INDOPAK_JSON_GZ ROWWAD_CSV QSAC_CSV QSAC_ONTOLOGY
 Inputs and redistribution terms are listed in data/README.md.
 """
 
 import csv
+import gzip
 import json
 import re
 import sys
@@ -37,12 +38,21 @@ PROPHET_TOPICS = {
 }
 
 
-def source_rows(path):
-    return [
-        line.split("|", 2)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if re.match(r"^\d+\|\d+\|", line)
-    ]
+def read_indopak(path):
+    with gzip.open(path, "rt", encoding="utf-8") as source:
+        export = json.load(source)
+    edition = export["data"]
+    assert edition["id"] == 3
+    assert [chapter["id"] for chapter in edition["surahs"]] == list(range(1, 115))
+    rows = []
+    for chapter in edition["surahs"]:
+        for number, verse in enumerate(chapter["ayahs"], 1):
+            assert int(verse["surah"]) == chapter["id"]
+            assert verse["number"] == number and verse["number_in_hafs"] == [number]
+            assert verse["text"].strip()
+            rows.append((str(chapter["id"]), str(number), verse["text"]))
+    version = export["license"]["version"]
+    return f"Indo-Pak Hafs Nastaleeq text · Quranpedia.net, dump {version}\nhttps://api.quranpedia.net/dumps?lang=en", rows
 
 
 def slug(value):
@@ -81,8 +91,8 @@ def read_bengali(path):
 
 
 def main():
-    tanzil, rowwad, annotation, ontology_path = map(Path, sys.argv[1:])
-    arabic_rows = source_rows(tanzil)
+    indopak, rowwad, annotation, ontology_path = map(Path, sys.argv[1:])
+    arabic_notice, arabic_rows = read_indopak(indopak)
     valid_refs = {f"{surah}:{ayah}" for surah, ayah, _ in arabic_rows}
     assert len(arabic_rows) == len(valid_refs) == 6236
 
@@ -142,8 +152,7 @@ def main():
         "crosswalk": crosswalk,
     })
 
-    tanzil_notice = tanzil.read_text(encoding="utf-8").split("#", 1)[1]
-    notes = "#" + tanzil_notice + "\n\n" + bengali_notice
+    notes = arabic_notice + "\n\n" + bengali_notice
     chapters = defaultdict(list)
     for surah, ayah, text in arabic_rows:
         assert int(ayah) == len(chapters[surah]) + 1

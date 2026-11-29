@@ -1,3 +1,7 @@
 .DS_Store
 /_site/
 /assets/voice/models/whisper-bangla/onnx/*.onnx
+/assets/voice/models/bengali-narration/onnx/
+/file-narration.bundle.js
+/assets/bengali-audio/**/*.part
+/node_modules/

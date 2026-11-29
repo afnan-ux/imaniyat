@@ -1,33 +1,6 @@
 /*
-# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK
-#====================================================================
-#
-#  Tanzil Quran Text (Uthmani, Version 1.1)
-#  Copyright (C) 2007-2026 Tanzil Project
-#  License: Creative Commons Attribution 3.0
-#
-#  This copy of the Quran text is carefully produced, highly 
-#  verified and continuously monitored by a group of specialists 
-#  at Tanzil Project.
-#
-#  TERMS OF USE:
-#
-#  - Permission is granted to copy and distribute verbatim copies 
-#    of this text, but CHANGING IT IS NOT ALLOWED.
-#
-#  - This Quran text can be used in any website or application, 
-#    provided that its source (Tanzil Project) is clearly indicated, 
-#    and a link is made to tanzil.net to enable users to keep
-#    track of changes.
-#
-#  - This copyright notice shall be included in all verbatim copies 
-#    of the text, and shall be reproduced appropriately in all files 
-#    derived from or containing substantial portion of this text.
-#
-#  Please check updates at: http://tanzil.net/updates/
-#
-#====================================================================
-
+Indo-Pak Hafs Nastaleeq text · Quranpedia.net, dump 2026-11-25
+https://api.quranpedia.net/dumps?lang=en
 
 Translation Info:
 #---------------------------
@@ -42,9 +15,9 @@ Translation Info:
 #---------------------------
 */
 QURAN_CHAPTERS[97] = [
-["بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ إِنَّآ أَنزَلْنَٰهُ فِى لَيْلَةِ ٱلْقَدْرِ","নিশ্চয় আমি আল-কুরআন নাযিল করেছি ‘লাইলাতুল কদরে’।",""],
-["وَمَآ أَدْرَىٰكَ مَا لَيْلَةُ ٱلْقَدْرِ","আর তোমাকে কীসে জানাবে ‘লাইলাতুল কদর’ কী?",""],
-["لَيْلَةُ ٱلْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ","‘লাইলাতুল কদর’ হাজার মাস অপেক্ষা উত্তম।",""],
-["تَنَزَّلُ ٱلْمَلَٰٓئِكَةُ وَٱلرُّوحُ فِيهَا بِإِذْنِ رَبِّهِم مِّن كُلِّ أَمْرٍ","সে রাতে ফিরিশতারা ও রূহ (জিবরীল) তাদের রবের অনুমতিক্রমে অনুমতিক্রমে সকল সিদ্ধান্ত[১] নিয়ে।","[১] আগামী বছরের জন্য।"],
-["سَلَٰمٌ هِىَ حَتَّىٰ مَطْلَعِ ٱلْفَجْرِ","শান্তিময় সেই রাত, ফজর উদয় হওয়া পর্যন্ত (অব্যাহত) থাকে।",""]
+["اِنَّا٘ اَنْزَلْنٰهُ فِيْ لَيْلَةِ الْقَدْرِ","নিশ্চয় আমি আল-কুরআন নাযিল করেছি ‘লাইলাতুল কদরে’।",""],
+["وَمَا٘ اَدْرٰىكَ مَا لَيْلَةُ الْقَدْرِ","আর তোমাকে কীসে জানাবে ‘লাইলাতুল কদর’ কী?",""],
+["لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ اَلْفِ شَهْرٍ","‘লাইলাতুল কদর’ হাজার মাস অপেক্ষা উত্তম।",""],
+["تَنَزَّلُ الْمَلٰٓئِكَةُ وَالرُّوْحُ فِيْهَا بِاِذْنِ رَبِّهِمْ مِّنْ كُلِّ اَمْرٍ","সে রাতে ফিরিশতারা ও রূহ (জিবরীল) তাদের রবের অনুমতিক্রমে অনুমতিক্রমে সকল সিদ্ধান্ত[১] নিয়ে।","[১] আগামী বছরের জন্য।"],
+["سَلٰمٌ هِيَ حَتّٰي مَطْلَعِ الْفَجْرِ","শান্তিময় সেই রাত, ফজর উদয় হওয়া পর্যন্ত (অব্যাহত) থাকে।",""]
 ];

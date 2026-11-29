@@ -9,3 +9,9 @@ The browser records up to 15 seconds after the user opens the microphone. It tur
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime), build `1.22.0-dev.20250409-89f8206ba4`, the version used by the browser bundle. WebAssembly, MIT license, and upstream notices are in `runtime/`.
 
 Serve these assets from the same origin as the app. The model is about 290 MB and is fetched on demand, separately from the landing page.
+
+## Bengali translation narration
+
+Supported verses use the matching clips from the [eTilawa Bengali audio edition](https://etilawa.com/en/translations/bengali/). For other verses, the player preloads the corresponding MP3 from `assets/bengali-audio/` during Arabic recitation. The MP3s are rendered from the displayed Bengali translation, omitting footnote markers, with [Meta MMS Bengali VITS](https://huggingface.co/facebook/mms-tts-ben) under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The [quantized ONNX conversion](https://huggingface.co/payam1394/traxlate-mms-tts-ben/tree/106a9346fd6bd56bb1185c7870f0b83da12bb479) is pinned in the build script.
+
+Run `node scripts/build-bengali-audio.mjs` with Transformers.js 3.8.1 and FFmpeg to render the MP3s. A zero-based shard argument such as `0/4` renders a subset in parallel with the other shards. The renderer reuses existing MP3s. If a stored clip is unavailable, `narrate.js` can still generate it in the browser.

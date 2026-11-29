@@ -1,33 +1,6 @@
 /*
-# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK
-#====================================================================
-#
-#  Tanzil Quran Text (Uthmani, Version 1.1)
-#  Copyright (C) 2007-2026 Tanzil Project
-#  License: Creative Commons Attribution 3.0
-#
-#  This copy of the Quran text is carefully produced, highly 
-#  verified and continuously monitored by a group of specialists 
-#  at Tanzil Project.
-#
-#  TERMS OF USE:
-#
-#  - Permission is granted to copy and distribute verbatim copies 
-#    of this text, but CHANGING IT IS NOT ALLOWED.
-#
-#  - This Quran text can be used in any website or application, 
-#    provided that its source (Tanzil Project) is clearly indicated, 
-#    and a link is made to tanzil.net to enable users to keep
-#    track of changes.
-#
-#  - This copyright notice shall be included in all verbatim copies 
-#    of the text, and shall be reproduced appropriately in all files 
-#    derived from or containing substantial portion of this text.
-#
-#  Please check updates at: http://tanzil.net/updates/
-#
-#====================================================================
-
+Indo-Pak Hafs Nastaleeq text · Quranpedia.net, dump 2026-11-25
+https://api.quranpedia.net/dumps?lang=en
 
 Translation Info:
 #---------------------------
@@ -42,10 +15,10 @@ Translation Info:
 #---------------------------
 */
 QURAN_CHAPTERS[114] = [
-["بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ","হে রাসূল! বলো: ‘আমি আশ্রয় চাই মানুষের রবের কাছে,",""],
-["مَلِكِ ٱلنَّاسِ","(আশ্রয় চাই) মানুষের অধিপতির কাছে,",""],
-["إِلَٰهِ ٱلنَّاسِ","(আশ্রয় চাই) মানুষের ইলাহ’র (সত্য উপাস্যের) কাছে,",""],
-["مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ","(আরও আশ্রয় চাই) কুমন্ত্রণাদাতা শয়তানের অনিষ্ট থেকে, যে (কুমন্ত্রণা দিয়ে) দ্রুত আত্মগোপন করে।",""],
-["ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ","যে মানুষের অন্তরে কুমন্ত্রণা দেয়,",""],
-["مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ","(মানুষের অন্তরে কুমন্ত্রণা দানকারী শয়তান) জিনদের মধ্য থেকেও হতে পারে এবং মানুষের মধ্য থেকেও।’",""]
+["قُلْ اَعُوْذُ بِرَبِّ النَّاسِ","হে রাসূল! বলো: ‘আমি আশ্রয় চাই মানুষের রবের কাছে,",""],
+["مَلِكِ النَّاسِ","(আশ্রয় চাই) মানুষের অধিপতির কাছে,",""],
+["اِلٰهِ النَّاسِ","(আশ্রয় চাই) মানুষের ইলাহ’র (সত্য উপাস্যের) কাছে,",""],
+["مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ","(আরও আশ্রয় চাই) কুমন্ত্রণাদাতা শয়তানের অনিষ্ট থেকে, যে (কুমন্ত্রণা দিয়ে) দ্রুত আত্মগোপন করে।",""],
+["الَّذِيْ يُوَسْوِسُ فِيْ صُدُوْرِ النَّاسِ","যে মানুষের অন্তরে কুমন্ত্রণা দেয়,",""],
+["مِنَ الْجِنَّةِ وَالنَّاسِ","(মানুষের অন্তরে কুমন্ত্রণা দানকারী শয়তান) জিনদের মধ্য থেকেও হতে পারে এবং মানুষের মধ্য থেকেও।’",""]
 ];

@@ -11,6 +11,8 @@ python3 -m http.server 4173 --directory _site
 
 Open [the local preview](http://localhost:4173/). Voice search needs microphone permission and processes recordings in the browser. The speech model loads on first use.
 
+To play generated Bengali narration when opening the project's `index.html` directly from disk, run `python3 scripts/build-local-narration.py` after the build. The script packs the same narration model for local-file playback.
+
 ## Publish with GitHub Pages
 
 In the repository, select **Settings → Pages → Source → GitHub Actions**, then run **Publish Imaniyat** from the **Actions** tab. Subsequent pushes to `main` deploy automatically. The workflow fetches the pinned Bengali speech model, verifies its checksums, and includes it in the published site.
